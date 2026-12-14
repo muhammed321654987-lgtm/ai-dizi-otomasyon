@@ -3,7 +3,7 @@ import re
 import subprocess
 import edge_tts
 
-SES = "tr-TR-AhmetNeural"  # kadın sesi için: tr-TR-EmelNeural
+SES = "tr-TR-EmelNeural"
 
 def ayarla(cumle):
     if cumle.endswith("?"):
