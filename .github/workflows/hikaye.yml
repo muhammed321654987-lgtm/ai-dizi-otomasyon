@@ -15,3 +15,10 @@ jobs:
       - run: python hikaye.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - run: python ses.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cikti
+          path: |
+            bolum.txt
+            ses.mp3
