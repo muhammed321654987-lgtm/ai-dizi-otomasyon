@@ -1,7 +1,8 @@
 import os
+import time
 from google import genai
 
-MODEL = "gemini-4-hydrogen"
+MODELLER = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
 
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
@@ -17,8 +18,25 @@ Kurallar:
 - Sadece düz yazı olsun. Başlık, madde işareti, yıldız, emoji, parantez içi açıklama yazma. Çünkü metin sesli okunacak.
 """
 
-cevap = client.models.generate_content(model=MODEL, contents=komut)
-metin = cevap.text.replace("*", "").replace("#", "").strip()
+metin = None
+for deneme in range(5):
+    for model in MODELLER:
+        try:
+            cevap = client.models.generate_content(model=model, contents=komut)
+            metin = cevap.text
+            break
+        except Exception as e:
+            print(f"{model} hata verdi: {str(e)[:200]}")
+    if metin:
+        break
+    bekleme = 20 * (deneme + 1)
+    print(f"{bekleme} saniye bekleyip tekrar deneniyor...")
+    time.sleep(bekleme)
+
+if not metin:
+    raise SystemExit("Hikaye uretilemedi")
+
+metin = metin.replace("*", "").replace("#", "").strip()
 print(metin)
 
 with open("bolum.txt", "w", encoding="utf-8") as f:
