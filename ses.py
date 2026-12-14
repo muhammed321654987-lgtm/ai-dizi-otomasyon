@@ -3,16 +3,16 @@ import re
 import subprocess
 import edge_tts
 
-SES = "tr-TR-EmelNeural"
+SES = "tr-TR-EmelNeural"  # erkek sesi için: tr-TR-AhmetNeural
 
 def ayarla(cumle):
     if cumle.endswith("?"):
-        return "+0%", "+8Hz", 0.6
+        return "+0%", "+8Hz", 0.15
     if cumle.endswith("!"):
-        return "+10%", "+5Hz", 0.5
+        return "+10%", "+5Hz", 0.1
     if cumle.endswith("...") or cumle.endswith("…"):
-        return "-12%", "-3Hz", 0.9
-    return "-3%", "+0Hz", 0.45
+        return "-12%", "-3Hz", 0.4
+    return "-3%", "+0Hz", 0.05
 
 async def parca_uret(metin, dosya, rate, pitch):
     k = edge_tts.Communicate(metin, SES, rate=rate, pitch=pitch)
@@ -43,7 +43,7 @@ async def main():
     for n, (cumle, paragraf_sonu) in enumerate(cumleler):
         rate, pitch, bekle = ayarla(cumle)
         if paragraf_sonu:
-            bekle += 0.5
+            bekle += 0.2
         ses_dosya = f"p{n}.mp3"
         sil_dosya = f"s{n}.mp3"
         await parca_uret(cumle, ses_dosya, rate, pitch)
