@@ -1,7 +1,7 @@
 import os
 from google import genai
 
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-4-hydrogen"
 
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
