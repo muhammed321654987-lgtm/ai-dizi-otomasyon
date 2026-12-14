@@ -1,67 +1,68 @@
 import asyncio
+import base64
 import os
 import re
 import subprocess
 import time
-import wave
 
 import edge_tts
 from google import genai
 from google.genai import types
 
-GEMINI_SES = "Puck"  # diger secenekler: Kore, Fenrir, Leda, Zephyr
-TTS_MODEL = "gemini-3.1-flash-tts-preview"
+GEMINI_SES = "Algenib"  # korku icin: Algenib (kisik, kalin), Enceladus (nefesli), Charon, Fenrir
+TTS_MODELLER = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
 EDGE_SES = "tr-TR-EmelNeural"
 
 STIL = (
-    "Read the following Turkish text like a lively, energetic cartoon narrator. "
-    "Be expressive and funny: let your pitch rise and fall, speed up in exciting "
-    "moments, slow down slightly at suspenseful moments, and ask the final question "
-    "with excitement. Keep pauses between sentences very short. "
-    "Only speak the text, nothing else"
+    "Low, hushed, suspenseful storyteller. Slow and eerie at creepy details, "
+    "whispering at the most frightening moments, speeding up as tension rises. "
+    "Natural and human, with real emotion."
 )
 
 
 def gemini_ses(metin):
     client = genai.Client(
         api_key=os.environ["GEMINI_API_KEY"],
-        http_options=types.HttpOptions(timeout=120000),
+        http_options=types.HttpOptions(api_version="v1beta", timeout=120000),
     )
-    ayar = types.GenerateContentConfig(
-        response_modalities=["AUDIO"],
-        speech_config=types.SpeechConfig(
-            voice_config=types.VoiceConfig(
-                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=GEMINI_SES)
-            )
-        ),
-    )
-    for deneme in range(3):
-        try:
-            print(f"Gemini TTS deneniyor ({deneme + 1})...", flush=True)
-            cevap = client.models.generate_content(
-                model=TTS_MODEL, contents=f"{STIL}:\n\n{metin}", config=ayar
-            )
-            pcm = cevap.candidates[0].content.parts[0].inline_data.data
-            with wave.open("ham.wav", "wb") as w:
-                w.setnchannels(1)
-                w.setsampwidth(2)
-                w.setframerate(24000)
-                w.writeframes(pcm)
-            return "ham.wav"
-        except Exception as e:
-            print(f"Gemini TTS hata: {str(e)[:300]}", flush=True)
-            time.sleep(15 * (deneme + 1))
+    metin = metin.replace("A mı yoksa B mi?", "<short pause> A mı yoksa B mi?")
+    for deneme in range(2):
+        for model in TTS_MODELLER:
+            try:
+                print(f"Gemini TTS: {model} deneniyor...", flush=True)
+                sonuc = client.interactions.create(
+                    model=model,
+                    input=[{
+                        "type": "user_input",
+                        "content": [{
+                            "type": "text",
+                            "text": metin,
+                            "annotations": [{
+                                "type": "speech_metadata",
+                                "style": STIL,
+                            }],
+                        }],
+                    }],
+                    response_format={"type": "audio"},
+                    generation_config={"speech_config": [{"voice": GEMINI_SES}]},
+                )
+                with open("ham.wav", "wb") as f:
+                    f.write(base64.b64decode(sonuc.output_audio.data))
+                return "ham.wav"
+            except Exception as e:
+                print(f"{model} hata: {str(e)[:300]}", flush=True)
+        time.sleep(20 * (deneme + 1))
     return None
 
 
 def ayarla(cumle):
     if cumle.endswith("?"):
-        return "+5%", "+10Hz", 0.05
+        return "+0%", "+6Hz", 0.1
     if cumle.endswith("!"):
-        return "+12%", "+6Hz", 0.05
+        return "+8%", "+4Hz", 0.05
     if cumle.endswith("...") or cumle.endswith("…"):
-        return "-8%", "-2Hz", 0.2
-    return "+3%", "+2Hz", 0.03
+        return "-10%", "-3Hz", 0.3
+    return "-5%", "-2Hz", 0.08
 
 
 async def edge_ses(metin):
@@ -93,11 +94,11 @@ ham = gemini_ses(metin)
 if ham is None:
     ham = asyncio.run(edge_ses(metin))
 
-# bastaki/sondaki ve cumle aralarindaki uzun sessizlikleri kisalt
+# cumle aralarindaki uzun sessizlikleri kisalt
 subprocess.run(
     ["ffmpeg", "-y", "-i", ham, "-af",
      "silenceremove=start_periods=1:start_threshold=-45dB:"
-     "stop_periods=-1:stop_duration=0.2:stop_threshold=-45dB:stop_silence=0.08",
+     "stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.2",
      "-c:a", "libmp3lame", "-q:a", "3", "ses.mp3"],
     check=True, capture_output=True)
 print("ses.mp3 hazir", flush=True)
