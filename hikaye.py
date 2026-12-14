@@ -1,10 +1,14 @@
 import os
 import time
 from google import genai
+from google.genai import types
 
-MODELLER = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"],
+    http_options=types.HttpOptions(timeout=60000),
+)
 
 komut = """
 Türkçe, komedi türünde, çizgi film tarzında çok kısa bir hikaye bölümü yaz. Yaklaşık 80 kelime olsun, en fazla 9 cümle.
@@ -22,22 +26,23 @@ metin = None
 for deneme in range(5):
     for model in MODELLER:
         try:
+            print(f"{model} deneniyor...", flush=True)
             cevap = client.models.generate_content(model=model, contents=komut)
             metin = cevap.text
             break
         except Exception as e:
-            print(f"{model} hata verdi: {str(e)[:200]}")
+            print(f"{model} hata verdi: {str(e)[:300]}", flush=True)
     if metin:
         break
-    bekleme = 20 * (deneme + 1)
-    print(f"{bekleme} saniye bekleyip tekrar deneniyor...")
+    bekleme = 60 * (deneme + 1)
+    print(f"{bekleme} saniye bekleyip tekrar deneniyor...", flush=True)
     time.sleep(bekleme)
 
 if not metin:
     raise SystemExit("Hikaye uretilemedi")
 
 metin = metin.replace("*", "").replace("#", "").strip()
-print(metin)
+print(metin, flush=True)
 
 with open("bolum.txt", "w", encoding="utf-8") as f:
     f.write(metin)
