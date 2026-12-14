@@ -17,7 +17,9 @@ jobs:
       - run: python -u hikaye.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      - run: python ses.py
+      - run: python -u ses.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: cikti
