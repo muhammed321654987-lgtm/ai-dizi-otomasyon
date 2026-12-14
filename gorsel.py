@@ -15,7 +15,7 @@ STIL = (
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 GORSEL_MODELLERI = ["flux", "zimage"]
 BOYUTLAR = [(720, 1280), (1024, 1024)]
-SAHNE_SAYISI = 5
+SAHNE_SAYISI = 8
 
 with open("bolum.txt", encoding="utf-8") as f:
     hikaye = f.read()
