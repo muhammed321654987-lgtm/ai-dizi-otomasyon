@@ -4,6 +4,8 @@ import time
 from google import genai
 from google.genai import types
 
+TUR = "korku"  # istersen "komedi" yaz
+
 MODELLER = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
 
 client = genai.Client(
@@ -12,33 +14,30 @@ client = genai.Client(
 )
 
 ORTAMLAR = [
-    "mahalle bakkalı", "düğün salonu", "kalabalık bir otobüs", "apartman toplantısı",
-    "semt pazarı", "tatil oteli", "okul servisi", "berber dükkanı",
-    "hastane bekleme salonu", "kargo kuryesi", "bayram ziyareti", "çay ocağı",
+    "eski bir apartmanın asansörü", "gece yarısı son otobüs", "köydeki ıssız bir ev",
+    "nöbetçi eczane", "boş bir okul koridoru", "gece vardiyası",
+    "babaannenin kapalı odası", "yağmurlu bir gecede otopark",
 ]
 ortam = random.choice(ORTAMLAR)
 
+if TUR == "korku":
+    tur_tarifi = (
+        "gerilimli, ürpertici bir korku hikayesi. Gerçekçi ve sade olsun, "
+        "absürt ya da komik olmasın. Gizemli bir ayrıntı ve giderek artan bir tedirginlik olsun"
+    )
+else:
+    tur_tarifi = "komedi hikayesi. Gerçekçi karakterler, tanıdık Türk kültürü esprileri olsun"
+
 komut = f"""
-Sen Türkiye'nin en komik kısa video senaristisin. Türkçe, çizgi film tarzında,
-çok kısa bir komedi bölümü yaz. Ortam: {ortam}.
-Yaklaşık 85 kelime olsun, en fazla 10 cümle. Cümleler kısa ve ritimli olsun.
+Türkçe, kısa bir hikaye bölümü yaz: {tur_tarifi}. Ortam: {ortam}.
+Yaklaşık 100 kelime olsun. Cümleler kısa olsun, anlatıcı sanki izleyiciye birinci tekil kişiyle anlatıyormuş gibi konuşsun.
 
-Yapı:
-1. Kanca: İlk cümle absürt veya şaşırtıcı bir olayla başlasın. Selamlama, giriş, tanıtım yok.
-2. Tırmanma: Durum hızla daha da saçmalaşsın. Somut, görsel ve beklenmedik bir ayrıntı koy
-   (örneğin sıradan bir nesnenin tuhaf kullanımı, abartılı bir tepki).
-3. İkilem: Kahraman iki kötü ama çekici seçenek arasında kalsın. İkisi de komik ve risksiz değil.
-4. Son: Önce kahramanın çaresizliğini tek cümleyle yumruk gibi anlat, sonra tam olarak şunu yaz:
-   "A: ... B: ... A mı yoksa B mi? Yoruma yaz." Seçenekler kısa ve net olsun.
-
-Komik yazma kuralları:
-- Karakterlere komik, akılda kalan isimler ver (Nuri Bey, Hacer Teyze gibi).
-- Genel laflar değil, somut ayrıntılar kullan.
-- Abartıyı ve tanıdık Türk kültürü esprilerini kullan.
-- Açıklama yapma, esprileri anlatma, göster.
-
-Sadece düz yazı yaz. Başlık, madde işareti, yıldız, emoji, parantez içi not yazma.
-Metin sesli okunacak.
+Kurallar:
+- İlk cümle hemen merak uyandırsın.
+- Hikaye tek bir olayı anlatsın, kısa ve net olsun.
+- Bölüm, kahramanı zor bir ikilemde bırakarak bitsin. İki seçenek de riskli ama cazip olsun.
+- Son cümle tam olarak şu olsun: "A: ... B: ... A mı yoksa B mi? Yoruma yaz." Seçenekler kısa ve net olsun.
+- Sadece düz yazı yaz. Başlık, madde işareti, yıldız, emoji, parantez içi not yazma. Metin sesli okunacak.
 """
 
 metin = None
