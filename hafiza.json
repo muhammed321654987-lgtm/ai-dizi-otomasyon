@@ -1,0 +1,11 @@
+{
+  "bolumler": [
+    {
+      "no": 1,
+      "ozet": "Kerem, boş ve karanlık okul koridorunda garip sesler duyunca korkuya kapıldı. Çıkışa kaçmak ile müdürün odasına girmek arasında zor bir seçim yapmak zorunda kaldı.",
+      "secenek_a": "Merdivenlerden kaç.",
+      "secenek_b": "Müdürün odasına gir.",
+      "secilen": null
+    }
+  ]
+}
