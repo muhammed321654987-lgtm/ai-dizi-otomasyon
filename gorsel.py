@@ -8,16 +8,21 @@ import requests
 from google import genai
 from google.genai import types
 
-TARZ = "3d"  # "3d", "cizgi" veya "oyun"
+TARZ = "blok"  # "blok", "3d", "cizgi" veya "oyun"
 
 TARZLAR = {
+    "blok": (
+        "blocky 3D game character, plastic toy-like avatar with a cube-shaped head and simple geometric body, "
+        "big simple expressive face, smooth shading, world built from simple blocks and basic shapes, "
+        "eerie moody lighting, dark blue and purple tones, clean game render"
+    ),
     "3d": (
         "stylized 3D animated cartoon, smooth rounded shapes, big expressive eyes, "
         "exaggerated facial expressions, soft moody lighting, rich colors, simple clean background"
     ),
     "cizgi": (
         "2D cartoon illustration, bold clean outlines, flat colors, simple shapes, "
-        "limited color palette, very expressive face, simple background"
+        "limited color palette, very expressive face, simple moody background"
     ),
     "oyun": (
         "stylized low-poly video game cutscene look, simple geometry, atmospheric lighting, "
@@ -29,7 +34,7 @@ STIL = TARZLAR[TARZ] + ", vertical composition, not photorealistic, no text, no 
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 GORSEL_MODELLERI = ["flux", "zimage"]
 BOYUTLAR = [(720, 1280), (1024, 1024)]
-SAHNE_SAYISI = 8
+SAHNE_SAYISI = 10
 SEED = random.randint(1, 1000000)  # tum sahnelerde ayni seed, karakter tutarliligi icin
 
 with open("bolum.txt", encoding="utf-8") as f:
@@ -47,16 +52,17 @@ Kurallar:
 - Her sahnenin "metin" alanı, hikayeden birebir kopyalanmış ardışık cümleler olsun.
   Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin.
 - "karakter" alanına, ana kahramanı İngilizce, çok sade ve tek cümleyle tarif et:
-  yaş, cinsiyet, tek belirgin kıyafet rengi ve tek ayırt edici özellik
-  (örneğin: "a young man with messy black hair wearing a bright orange hoodie").
+  cinsiyet, tek belirgin kıyafet rengi ve tek ayırt edici özellik
+  (örneğin: "a young man with black hair wearing a bright orange hoodie").
   Bu tarif her sahnede aynı kalacak.
-- Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek görseli yaz. Şunları mutlaka içersin:
-  1) Kamera planı. Sahneler arasında FARKLI olsun: wide shot, medium shot, extreme close-up of the face,
+- Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek BASİT bir görsel yaz.
+  En fazla 35 kelime olsun, tek ana karakter ve tek ana nesne olsun, karışık ya da kalabalık sahne olmasın.
+  Son sahneler dahil her sahne basit kalsın. Şunları içersin:
+  1) Kamera planı. Sahneler arasında FARKLI olsun: wide shot, medium shot, close-up of the face,
      over-the-shoulder shot, low angle, high angle gibi.
   2) Karakterin YÜZ İFADESİ ve duygusu, hikayede o anda ne hissediyorsa
-     (örneğin: eyes wide open in terror, mouth open in a scream, trembling, frowning in suspicion, shocked).
-     Düz, ifadesiz yüz yazma.
-  3) Karakterin ne yaptığı (bakışı ve duruşu sahneden sahneye farklı olsun) ve basit bir ortam.
+     (örneğin: eyes wide open in terror, mouth open in a scream, frowning in suspicion, shocked).
+  3) Karakterin ne yaptığı ve basit bir ortam.
   Karakteri tekrar tarif etme. Resimde yazı olmasın.
 - Sadece geçerli JSON döndür, şu biçimde:
 {"karakter": "...", "sahneler": [{"metin": "...", "prompt": "..."}]}
