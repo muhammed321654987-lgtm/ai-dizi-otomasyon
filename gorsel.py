@@ -8,14 +8,29 @@ import requests
 from google import genai
 from google.genai import types
 
-STIL = (
-    "dark cinematic horror illustration, moody dramatic lighting, deep shadows, "
-    "high detail, vertical composition, no text, no letters, no watermark"
-)
+TARZ = "3d"  # "3d", "cizgi" veya "oyun"
+
+TARZLAR = {
+    "3d": (
+        "stylized 3D animated cartoon, smooth rounded shapes, big expressive eyes, "
+        "exaggerated facial expressions, soft moody lighting, rich colors, simple clean background"
+    ),
+    "cizgi": (
+        "2D cartoon illustration, bold clean outlines, flat colors, simple shapes, "
+        "limited color palette, very expressive face, simple background"
+    ),
+    "oyun": (
+        "stylized low-poly video game cutscene look, simple geometry, atmospheric lighting, "
+        "expressive character, simple background"
+    ),
+}
+STIL = TARZLAR[TARZ] + ", vertical composition, not photorealistic, no text, no letters, no watermark"
+
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 GORSEL_MODELLERI = ["flux", "zimage"]
 BOYUTLAR = [(720, 1280), (1024, 1024)]
 SAHNE_SAYISI = 8
+SEED = random.randint(1, 1000000)  # tum sahnelerde ayni seed, karakter tutarliligi icin
 
 with open("bolum.txt", encoding="utf-8") as f:
     hikaye = f.read()
@@ -31,16 +46,32 @@ Aşağıdaki kısa Türkçe hikayeyi SAHNE_SAYISI ardışık sahneye böl.
 Kurallar:
 - Her sahnenin "metin" alanı, hikayeden birebir kopyalanmış ardışık cümleler olsun.
   Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin.
-- "karakter" alanına, hikayenin ana kahramanını İngilizce, tek cümleyle ve görsel ayrıntılarla tarif et
-  (yaş, saç, kıyafet, renk). Bu tarif her sahnede aynı kalacak.
-- Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek somut bir görsel yaz.
-  Karakteri tekrar tarif etme, sadece ortamı, olayı ve atmosferi yaz. Resimde yazı olmasın.
+- "karakter" alanına, ana kahramanı İngilizce, çok sade ve tek cümleyle tarif et:
+  yaş, cinsiyet, tek belirgin kıyafet rengi ve tek ayırt edici özellik
+  (örneğin: "a young man with messy black hair wearing a bright orange hoodie").
+  Bu tarif her sahnede aynı kalacak.
+- Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek görseli yaz. Şunları mutlaka içersin:
+  1) Kamera planı. Sahneler arasında FARKLI olsun: wide shot, medium shot, extreme close-up of the face,
+     over-the-shoulder shot, low angle, high angle gibi.
+  2) Karakterin YÜZ İFADESİ ve duygusu, hikayede o anda ne hissediyorsa
+     (örneğin: eyes wide open in terror, mouth open in a scream, trembling, frowning in suspicion, shocked).
+     Düz, ifadesiz yüz yazma.
+  3) Karakterin ne yaptığı (bakışı ve duruşu sahneden sahneye farklı olsun) ve basit bir ortam.
+  Karakteri tekrar tarif etme. Resimde yazı olmasın.
 - Sadece geçerli JSON döndür, şu biçimde:
 {"karakter": "...", "sahneler": [{"metin": "...", "prompt": "..."}]}
 
 HİKAYE:
 __HIKAYE__
 """.replace("SAHNE_SAYISI", str(SAHNE_SAYISI)).replace("__HIKAYE__", hikaye)
+
+
+def modelleri_yazdir():
+    try:
+        r = requests.get("https://gen.pollinations.ai/image/models", timeout=30)
+        print("Pollinations resim modelleri:", r.text[:1200], flush=True)
+    except Exception as e:
+        print(f"Model listesi alinamadi: {str(e)[:150]}", flush=True)
 
 
 def sahneleri_al():
@@ -71,8 +102,7 @@ def resim_uret(prompt, n):
                 url = (
                     "https://gen.pollinations.ai/image/"
                     + urllib.parse.quote(prompt)
-                    + f"?model={model}&width={w}&height={h}"
-                    + f"&seed={random.randint(1, 1000000)}&private=true"
+                    + f"?model={model}&width={w}&height={h}&seed={SEED}&private=true"
                 )
                 try:
                     print(f"Sahne {n}: {model} {w}x{h} deneniyor...", flush=True)
@@ -92,11 +122,13 @@ def resim_uret(prompt, n):
     return None
 
 
+modelleri_yazdir()
 veri = sahneleri_al()
 karakter = veri.get("karakter", "")
+print(f"Karakter: {karakter}", flush=True)
 sonuc = []
 for n, sahne in enumerate(veri["sahneler"], start=1):
-    prompt = f"{STIL}. {karakter}. {sahne['prompt']}"
+    prompt = f"{sahne['prompt']}. Main character: {karakter}. Style: {STIL}"
     dosya = resim_uret(prompt, n)
     sonuc.append({"metin": sahne["metin"], "gorsel": dosya})
 
