@@ -6,6 +6,8 @@ on:
 jobs:
   uret:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +27,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
       - run: python -u video.py
+      - name: Hafizayi kaydet
+        run: |
+          git config user.name "otomasyon"
+          git config user.email "otomasyon@users.noreply.github.com"
+          git add hafiza.json
+          git commit -m "hafiza guncellendi" || echo "degisiklik yok"
+          git push
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,4 +43,5 @@ jobs:
             bolum.txt
             ses.mp3
             sahneler.json
+            hafiza.json
             gorsel_*
