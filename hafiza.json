@@ -5,6 +5,13 @@
       "ozet": "Kerem, boş ve karanlık okul koridorunda garip sesler duyunca korkuya kapıldı. Çıkışa kaçmak ile müdürün odasına girmek arasında zor bir seçim yapmak zorunda kaldı.",
       "secenek_a": "Merdivenlerden kaç.",
       "secenek_b": "Müdürün odasına gir.",
+      "secilen": "A"
+    },
+    {
+      "no": 2,
+      "ozet": "Kerem merdivenlerden kaçarken kapının kilitli olduğunu fark edip güvenlik kulübesine sığındı. Güvenlik kamerasında çantasını ve tuhaf elleri görünce yeni bir çıkmazın ortasında kaldı.",
+      "secenek_a": "Telsizden yardım iste",
+      "secenek_b": "Yangın merdiveninden kaç",
       "secilen": null
     }
   ]
