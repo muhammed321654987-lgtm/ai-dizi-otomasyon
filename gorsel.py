@@ -11,6 +11,12 @@ from google.genai import types
 TARZ = "blok"  # "blok", "3d", "cizgi" veya "oyun"
 
 TARZLAR = {
+        "avatar": (
+        "3D game avatar render, chunky blocky character with a rounded-box head and simple limbs, "
+        "glossy plastic material, painted-on face with big expressive eyes and mouth, "
+        "colorful blocky environment, soft cinematic lighting with eerie night tones, "
+        "clean polished 3D game render"
+    ),
     "blok": (
         "blocky 3D game character, plastic toy-like avatar with a cube-shaped head and simple geometric body, "
         "big simple expressive face, smooth shading, world built from simple blocks and basic shapes, "
