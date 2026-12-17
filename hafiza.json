@@ -1,0 +1,11 @@
+{
+  "bolumler": [
+    {
+      "no": 1,
+      "ozet": "Kerem bodrumdaki eski depoda ağır bir küf kokusu ve taze tırnak izleriyle karşılaştı. İçeriden gelen seslerin ardından kapı kolunun hareket etmesiyle zor bir ikilemde kaldı.",
+      "secenek_a": "Kapıyı aç",
+      "secenek_b": "Dışarı kaç",
+      "secilen": null
+    }
+  ]
+}
