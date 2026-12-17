@@ -58,7 +58,9 @@ Kurallar:
 - Her sahnenin "metin" alanı, hikayeden birebir kopyalanmış ardışık cümleler olsun.
   Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin.
 - "karakter" alanına, ana kahramanı İngilizce, çok sade ve tek cümleyle tarif et:
-  cinsiyet, tek belirgin kıyafet rengi ve tek ayırt edici özellik
+    cinsiyet, tek belirgin PARLAK kıyafet rengi ve tek ayırt edici özellik.
+  Kıyafet rengi turuncu, sarı, kırmızı ya da turkuaz gibi parlak olsun, koyu mavi/siyah olmasın,
+  çünkü sahneler karanlık ve karakter öne çıkmalı
   (örneğin: "a young man with black hair wearing a bright orange hoodie").
   Bu tarif her sahnede aynı kalacak.
 - Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek BASİT bir görsel yaz.
@@ -81,8 +83,14 @@ __HIKAYE__
 def modelleri_yazdir():
     try:
         r = requests.get("https://gen.pollinations.ai/image/models", timeout=30)
-        print("Pollinations resim modelleri:", r.text[:1200], flush=True)
+        for m in r.json():
+            print(
+                f"MODEL: {m.get('name')} | takma adlar: {m.get('aliases')} | "
+                f"sadece ucretli: {m.get('paid_only')} | fiyat: {m.get('pricing')}",
+                flush=True,
+            )
     except Exception as e:
+        print(f"Model listesi alinamadi: {str(e)[:150]}", flush=True)
         print(f"Model listesi alinamadi: {str(e)[:150]}", flush=True)
 
 
