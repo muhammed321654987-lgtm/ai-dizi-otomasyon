@@ -16,15 +16,19 @@ client = genai.Client(
 )
 
 ORTAMLAR = [
-    "eski bir apartmanın asansörü", "gece yarısı son otobüs", "köydeki ıssız bir ev",
-    "nöbetçi eczane", "boş bir okul koridoru", "gece vardiyası",
-    "babaannenin kapalı odası", "yağmurlu bir gecede otopark",
+    "terk edilmiş bir hastane", "sisli bir orman yolu", "gece boş bir metro istasyonu",
+    "ıssız bir deniz feneri", "gece yarısı durmayan bir tren", "bodrum katındaki eski bir depo",
+    "kapanmış bir fabrika", "uzun bir tünel", "boş bir sinema salonu",
+    "kapalı sezondaki bir otel", "kuytu bir mağara", "gece yarısı boş bir market",
+    "terk edilmiş bir köy", "sisli bir gölün kıyısındaki kulübe", "durmuş bir lunapark",
+    "eski bir gemi", "kimsenin gitmediği bir kütüphane", "yolun ortasında kalmış bir karavan",
 ]
 
 if TUR == "korku":
     tur_tarifi = (
-        "gerilimli, ürpertici bir korku hikayesi. Gerçekçi ve sade olsun, "
-        "absürt ya da komik olmasın. Gizemli bir ayrıntı ve giderek artan bir tedirginlik olsun"
+        "yavaş ilerleyen, atmosferik ve gerilimli bir korku hikayesi (slow burn). Gerçekçi ve sade olsun, "
+        "absürt ya da komik olmasın. Gerilim, küçük ipuçlarıyla (bir ses, bir gölge, açık kalmış bir kapı, "
+        "garip bir koku, bir kapıdaki iz) yavaş yavaş artsın"
     )
 else:
     tur_tarifi = "komedi hikayesi. Gerçekçi karakterler, tanıdık Türk kültürü esprileri olsun"
@@ -63,7 +67,10 @@ Türkçe, kısa bir hikaye serisinin bir bölümünü yaz: {tur_tarifi}.
 Yaklaşık {KELIME} kelime olsun, en fazla 14 cümle. Cümleler kısa olsun, anlatıcı sanki izleyiciye birinci tekil kişiyle anlatıyormuş gibi konuşsun.
 
 Kurallar:
-- İlk cümle hemen merak uyandırsın.
+- İlk cümle hemen merak uyandırsın, ama hikaye telaşlı değil, yavaş ve gerilimli ilerlesin.
+- En fazla 2-3 olay anlat. Her cümle yeni bir olay olmasın: bekleyişe, sessizliğe, kahramanın çevresine ve tedirginliğine yer ver.
+- Tek büyük sürprizi ya da tehdidi bölümün sonuna doğru ver.
+- Hikaye okul, apartman gibi sıradan yerlerle sınırlı kalmasın. Kahraman yeni mekanlara da gidebilir.
 - Bölüm, kahramanı zor bir ikilemde bırakarak bitsin. İki seçenek de riskli ama cazip olsun.
 - Son cümle tam olarak şu olsun: "A: ... B: ... A mı yoksa B mi? Yoruma yaz." Seçenekler kısa ve net olsun.
 - İkilemi önce soru cümlesi olarak sorma. Hikaye, kahramanın çaresiz kaldığı bir cümleyle bitsin, seçenekleri sadece son cümlede ver.
