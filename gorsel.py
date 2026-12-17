@@ -8,10 +8,10 @@ import requests
 from google import genai
 from google.genai import types
 
-TARZ = "blok"  # "blok", "3d", "cizgi" veya "oyun"
+TARZ = "avatar"  # "avatar", "blok", "3d", "cizgi" veya "oyun"
 
 TARZLAR = {
-        "avatar": (
+    "avatar": (
         "3D game avatar render, chunky blocky character with a rounded-box head and simple limbs, "
         "glossy plastic material, painted-on face with big expressive eyes and mouth, "
         "colorful blocky environment, soft cinematic lighting with eerie night tones, "
