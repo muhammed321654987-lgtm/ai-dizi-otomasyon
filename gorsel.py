@@ -8,34 +8,15 @@ import requests
 from google import genai
 from google.genai import types
 
-TARZ = "avatar"  # "avatar", "blok", "3d", "cizgi" veya "oyun"
-
-TARZLAR = {
-    "avatar": (
-        "3D game avatar render, chunky blocky character with a rounded-box head and simple limbs, "
-        "glossy plastic material, painted-on face with big expressive eyes and mouth, "
-        "colorful blocky environment, soft cinematic lighting with eerie night tones, "
-        "clean polished 3D game render"
-    ),
-    "blok": (
-        "blocky 3D game character, plastic toy-like avatar with a cube-shaped head and simple geometric body, "
-        "big simple expressive face, smooth shading, world built from simple blocks and basic shapes, "
-        "eerie moody lighting, dark blue and purple tones, clean game render"
-    ),
-    "3d": (
-        "stylized 3D animated cartoon, smooth rounded shapes, big expressive eyes, "
-        "exaggerated facial expressions, soft moody lighting, rich colors, simple clean background"
-    ),
-    "cizgi": (
-        "2D cartoon illustration, bold clean outlines, flat colors, simple shapes, "
-        "limited color palette, very expressive face, simple moody background"
-    ),
-    "oyun": (
-        "stylized low-poly video game cutscene look, simple geometry, atmospheric lighting, "
-        "expressive character, simple background"
-    ),
-}
-STIL = TARZLAR[TARZ] + ", vertical composition, not photorealistic, no text, no letters, no watermark"
+STIL = (
+    "Roblox-inspired 3D game render. The character is a blocky game avatar with a rounded cylinder head, "
+    "rectangular torso, blocky arms and legs, glossy plastic toy material, and a simple painted-on face "
+    "with dot eyes and a small mouth. The world is built from chunky plastic bricks and simple blocky shapes, "
+    "with strong 3D depth, deep perspective, layered foreground, midground and background, "
+    "volumetric fog, dramatic eerie lighting, sharp focus. "
+    "Not a realistic human, not a smooth Pixar-style cartoon child, no detailed skin, "
+    "vertical composition, no text, no letters, no watermark"
+)
 
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 GORSEL_MODELLERI = ["flux", "zimage"]
@@ -58,22 +39,27 @@ Kurallar:
 - Her sahnenin "metin" alanı, hikayeden birebir kopyalanmış ardışık cümleler olsun.
   Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin.
 - "karakter" alanına, ana kahramanı İngilizce, çok sade ve tek cümleyle tarif et:
-    cinsiyet, tek belirgin PARLAK kıyafet rengi ve tek ayırt edici özellik.
+  cinsiyet, parlak bir kıyafet rengi ve tek ayırt edici özellik
+  (örneğin: "a blocky avatar with black blocky hair wearing a bright orange hoodie and gray pants").
   Kıyafet rengi turuncu, sarı, kırmızı ya da turkuaz gibi parlak olsun, koyu mavi/siyah olmasın,
-  çünkü sahneler karanlık ve karakter öne çıkmalı
-  (örneğin: "a young man with black hair wearing a bright orange hoodie").
-  Bu tarif her sahnede aynı kalacak.
+  çünkü sahneler karanlık ve karakter öne çıkmalı. Bu tarif her sahnede aynı kalacak.
 - Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek BASİT bir görsel yaz.
-  En fazla 35 kelime olsun, tek ana karakter ve tek ana nesne olsun, karışık ya da kalabalık sahne olmasın.
-  Son sahneler dahil her sahne basit kalsın. Şunları içersin:
-  1) Kamera planı. Sahneler arasında FARKLI olsun: wide shot, medium shot, close-up of the face,
-     over-the-shoulder shot, low angle, high angle gibi.
-  2) Karakterin YÜZ İFADESİ ve duygusu, hikayede o anda ne hissediyorsa
-     (örneğin: eyes wide open in terror, mouth open in a scream, frowning in suspicion, shocked).
-  3) Karakterin ne yaptığı ve basit bir ortam.
-  Karakteri tekrar tarif etme. Resimde yazı olmasın.
+  En fazla 40 kelime olsun, karışık ya da kalabalık sahne olmasın. Prompt her zaman kamera planıyla başlasın.
+- KAMERA KURALLARI (çok önemli):
+  * Sahnelerin çoğu (en az 6'sı) UZAK ya da GENİŞ plan olsun: "extreme wide shot" veya "wide shot",
+    karakter karenin sadece küçük bir kısmını kaplasın ve kameradan uzakta dursun, mekan geniş ve derin görünsün.
+  * En fazla 1 sahne yakın plan (close-up) olsun. Karakterin yüzü sürekli ekranı doldurmasın.
+  * 2 ya da 3 sahne karakterin GÖZÜNDEN (first-person POV) olsun: karakter karede görünmesin
+    (en fazla elleri görünsün), kamera karakterin gördüğü şeye, mekana ya da tehdide baksın.
+  * Diğer sahnelerde omuz üstü, yüksek açı, alçak açı gibi farklı açılar kullan.
+  * Her sahnede mekanı derinlikli tarif et: ön plan, orta plan, arka plan, sis, uzayan koridor ya da yol gibi.
+- Karakterin yüzü basit çizilen bir yüz olduğu için duyguyu kısaca belirt
+  (örneğin: wide round eyes and a small open mouth), sadece karakter yakın ya da orta planda göründüğünde.
+- Her sahne için "karakter_gorunur" alanına true ya da false yaz.
+  POV sahnelerinde ve karakterin kadrajda olmadığı sahnelerde false olsun.
+- Resimde yazı olmasın.
 - Sadece geçerli JSON döndür, şu biçimde:
-{"karakter": "...", "sahneler": [{"metin": "...", "prompt": "..."}]}
+{"karakter": "...", "sahneler": [{"metin": "...", "prompt": "...", "karakter_gorunur": true}]}
 
 HİKAYE:
 __HIKAYE__
@@ -90,7 +76,6 @@ def modelleri_yazdir():
                 flush=True,
             )
     except Exception as e:
-        print(f"Model listesi alinamadi: {str(e)[:150]}", flush=True)
         print(f"Model listesi alinamadi: {str(e)[:150]}", flush=True)
 
 
@@ -148,7 +133,11 @@ karakter = veri.get("karakter", "")
 print(f"Karakter: {karakter}", flush=True)
 sonuc = []
 for n, sahne in enumerate(veri["sahneler"], start=1):
-    prompt = f"{sahne['prompt']}. Main character: {karakter}. Style: {STIL}"
+    if sahne.get("karakter_gorunur", True):
+        prompt = f"{sahne['prompt']}. Main character: {karakter}. Style: {STIL}"
+    else:
+        prompt = f"{sahne['prompt']}. Style: {STIL}"
+    print(f"Sahne {n} tarifi: {sahne['prompt']}", flush=True)
     dosya = resim_uret(prompt, n)
     sonuc.append({"metin": sahne["metin"], "gorsel": dosya})
 
