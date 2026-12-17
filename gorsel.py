@@ -8,14 +8,18 @@ import requests
 from google import genai
 from google.genai import types
 
-STIL = (
-    "Roblox-inspired 3D game render. The character is a blocky game avatar with a rounded cylinder head, "
-    "rectangular torso, blocky arms and legs, glossy plastic toy material, and a simple painted-on face "
-    "with dot eyes and a small mouth. The world is built from chunky plastic bricks and simple blocky shapes, "
-    "with strong 3D depth, deep perspective, layered foreground, midground and background, "
-    "volumetric fog, dramatic eerie lighting, sharp focus. "
-    "Not a realistic human, not a smooth Pixar-style cartoon child, no detailed skin, "
-    "vertical composition, no text, no letters, no watermark"
+# ---------- SABIT STIL (her resimde ayni) ----------
+STIL_BAS = (
+    "Roblox game screenshot, 3D render with the Roblox engine look: smooth plastic parts, flat bright materials, "
+    "simple low-detail textures, clean edges, soft even lighting, no depth of field, no photography, "
+    "not LEGO, no studs, not a toy photo, not Pixar-style."
+)
+STIL_SON = (
+    "The whole environment is built from simple blocky Roblox parts: flat walls, plain floors, simple props. "
+    "Dark moody atmosphere with dim lighting, no fog. Vertical composition, no text, no letters, no watermark."
+)
+KARAKTER_BAZ = (
+    "a classic blocky Roblox-style avatar (round cylinder head, rectangular torso, rectangular arms and legs)"
 )
 
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
@@ -23,6 +27,31 @@ GORSEL_MODELLERI = ["flux", "zimage"]
 BOYUTLAR = [(720, 1280), (1024, 1024)]
 SAHNE_SAYISI = 10
 SEED = random.randint(1, 1000000)  # tum sahnelerde ayni seed, karakter tutarliligi icin
+
+# Kamera plani KOD tarafindan sabitlenir. Sirayla kullanilir.
+# (aciklama Turkce, resim komutuna eklenen Ingilizce metin, karakter gorunur mu)
+PLANLAR = [
+    ("çok geniş plan, karakter çok küçük ve uzakta",
+     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
+    ("geniş plan, karakter küçük ve uzakta",
+     "Wide shot, full location visible, the small avatar far from the camera", True),
+    ("karakterin gözünden (POV), karakter görünmez",
+     "First-person POV shot through the character's eyes, no character visible", False),
+    ("çok geniş plan, karakter çok küçük ve uzakta",
+     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
+    ("uzaktan omuz üstü plan, karakter arkadan görünür",
+     "Over-the-shoulder shot from far behind the small avatar, seen from behind, looking at the scene ahead", True),
+    ("karakterin gözünden (POV), karakter görünmez",
+     "First-person POV shot through the character's eyes, no character visible", False),
+    ("yüksek açıdan geniş plan, karakter küçük",
+     "High angle wide shot looking down at the small avatar in the large space", True),
+    ("alçak açıdan geniş plan, mekan devasa, karakter küçük ve uzakta",
+     "Low angle wide shot, the location looks huge, the small avatar far away", True),
+    ("orta plan, karakter yan ya da arkadan görünür (yüzü kameraya dönük değil)",
+     "Medium shot of the avatar seen from the side, face turned away from the camera", True),
+    ("çok geniş plan, karakter çok küçük ve uzakta",
+     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
+]
 
 with open("bolum.txt", encoding="utf-8") as f:
     hikaye = f.read()
@@ -32,38 +61,48 @@ client = genai.Client(
     http_options=types.HttpOptions(timeout=90000),
 )
 
+# ---------- SAHNE YONETMENI: Gemini sadece YAPILANDIRILMIS alanlar doldurur ----------
 KOMUT = """
-Aşağıdaki kısa Türkçe hikayeyi SAHNE_SAYISI ardışık sahneye böl.
+Sen bir sahne yönetmenisin. Aşağıdaki kısa Türkçe hikayeyi SAHNE_SAYISI ardışık sahneye böl ve her sahneyi
+bir resim yapay zekasına verilecek şekilde yapılandır. Resim yapay zekası hikayeyi bilmez, sadece senin
+doldurduğun alanları okur. Bu yüzden her alan kısa, net ve somut olsun.
 
-Kurallar:
-- Her sahnenin "metin" alanı, hikayeden birebir kopyalanmış ardışık cümleler olsun.
-  Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin.
-- "karakter" alanına, ana kahramanı İngilizce, çok sade ve tek cümleyle tarif et:
-  cinsiyet, parlak bir kıyafet rengi ve tek ayırt edici özellik
-  (örneğin: "a blocky avatar with black blocky hair wearing a bright orange hoodie and gray pants").
-  Kıyafet rengi turuncu, sarı, kırmızı ya da turkuaz gibi parlak olsun, koyu mavi/siyah olmasın,
-  çünkü sahneler karanlık ve karakter öne çıkmalı. Bu tarif her sahnede aynı kalacak.
-- Her sahne için "prompt" alanına İngilizce, tek bir karede gösterilebilecek BASİT bir görsel yaz.
-  En fazla 40 kelime olsun, karışık ya da kalabalık sahne olmasın. Prompt her zaman kamera planıyla başlasın.
-- KAMERA KURALLARI (çok önemli):
-  * Sahnelerin çoğu (en az 6'sı) UZAK ya da GENİŞ plan olsun: "extreme wide shot" veya "wide shot",
-    karakter karenin sadece küçük bir kısmını kaplasın ve kameradan uzakta dursun, mekan geniş ve derin görünsün.
-  * En fazla 1 sahne yakın plan (close-up) olsun. Karakterin yüzü sürekli ekranı doldurmasın.
-  * 2 ya da 3 sahne karakterin GÖZÜNDEN (first-person POV) olsun: karakter karede görünmesin
-    (en fazla elleri görünsün), kamera karakterin gördüğü şeye, mekana ya da tehdide baksın.
-  * Diğer sahnelerde omuz üstü, yüksek açı, alçak açı gibi farklı açılar kullan.
-  * Her sahnede mekanı derinlikli tarif et: ön plan, orta plan, arka plan, sis, uzayan koridor ya da yol gibi.
-- Karakterin yüzü basit çizilen bir yüz olduğu için duyguyu kısaca belirt
-  (örneğin: wide round eyes and a small open mouth), sadece karakter yakın ya da orta planda göründüğünde.
-- Her sahne için "karakter_gorunur" alanına true ya da false yaz.
-  POV sahnelerinde ve karakterin kadrajda olmadığı sahnelerde false olsun.
-- Resimde yazı olmasın.
-- Sadece geçerli JSON döndür, şu biçimde:
-{"karakter": "...", "sahneler": [{"metin": "...", "prompt": "...", "karakter_gorunur": true}]}
+"metin": Hikayeden birebir kopyalanmış ardışık cümleler. Sahnelerin metinleri sırayla birleşince
+hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin. (Türkçe)
+
+"karakter" (İNGİLİZCE, her alan çok kısa, bütün sahnelerde AYNI kalacak):
+  "sac": saç (örneğin "short black blocky hair"),
+  "ust": üst kıyafet, PARLAK renk (turuncu, sarı, kırmızı ya da turkuaz; koyu mavi/siyah olmasın),
+  "alt": alt kıyafet (örneğin "gray pants"),
+  "ayakkabi": ayakkabı (örneğin "white sneakers").
+
+Her sahne için aşağıdaki alanları İNGİLİZCE doldur:
+  "mekan": sahnenin geçtiği yer, tek kısa ifade, basit ve blok parçalardan yapılmış gibi
+           (örneğin "a plain concrete basement room with metal shelves"). Hikaye mekan değiştirmediği sürece
+           ardışık sahnelerde aynı mekanı yaz.
+  "aksiyon": karakterin o anda yaptığı TEK net fiziksel hareket (örneğin "walking slowly forward",
+           "standing still", "crouching behind a crate", "reaching toward a door handle", "backing away", "running").
+           Saçma, komik ya da boş hareketler yazma. El sallama, dans, zıplama yok.
+  "bakis": karakter neye bakıyor (örneğin "the door", "the dark corridor ahead", "the floor",
+           "something behind it"). ASLA kameraya bakmasın.
+  "yuz": yüz ifadesi: "worried", "scared", "tense" veya "neutral". ASLA gülümsemesin.
+  "nesne": karedeki en önemli nesne (örneğin "an old wooden door with scratch marks"), yoksa boş bırak.
+
+Aşağıdaki sahneler için kamera planları sabittir (planı sen yazma, kod ekleyecek). Alanları plana uygun doldur.
+POV sahnelerinde karakter görünmez, bu yüzden "aksiyon", "bakis" ve "yuz" alanlarını boş string yap
+ve "mekan" ile "nesne" alanlarını karakterin gördüğü şeye göre doldur:
+__PLAN__
+
+Sadece geçerli JSON döndür, şu biçimde:
+{"karakter": {"sac": "...", "ust": "...", "alt": "...", "ayakkabi": "..."},
+ "sahneler": [{"metin": "...", "mekan": "...", "aksiyon": "...", "bakis": "...", "yuz": "...", "nesne": "..."}]}
 
 HİKAYE:
 __HIKAYE__
-""".replace("SAHNE_SAYISI", str(SAHNE_SAYISI)).replace("__HIKAYE__", hikaye)
+""".replace("SAHNE_SAYISI", str(SAHNE_SAYISI)).replace("__HIKAYE__", hikaye).replace(
+    "__PLAN__",
+    "\n".join(f"  Sahne {i + 1}: {PLANLAR[i % len(PLANLAR)][0]}" for i in range(SAHNE_SAYISI)),
+)
 
 
 def modelleri_yazdir():
@@ -90,7 +129,7 @@ def sahneleri_al():
                     config=types.GenerateContentConfig(response_mime_type="application/json"),
                 )
                 veri = json.loads(cevap.text)
-                if veri.get("sahneler"):
+                if veri.get("sahneler") and isinstance(veri.get("karakter"), dict):
                     return veri
             except Exception as e:
                 print(f"{model} hata: {str(e)[:300]}", flush=True)
@@ -127,17 +166,39 @@ def resim_uret(prompt, n):
     return None
 
 
+def temiz(x, varsayilan=""):
+    x = (x or "").strip()
+    return x if x else varsayilan
+
+
 modelleri_yazdir()
 veri = sahneleri_al()
-karakter = veri.get("karakter", "")
-print(f"Karakter: {karakter}", flush=True)
+k = veri["karakter"]
+karakter_metni = (
+    f"{KARAKTER_BAZ} with {temiz(k.get('sac'), 'short black blocky hair')}, "
+    f"wearing a {temiz(k.get('ust'), 'bright orange hoodie')} and {temiz(k.get('alt'), 'gray pants')}, "
+    f"{temiz(k.get('ayakkabi'), 'white sneakers')}"
+)
+print(f"Karakter: {karakter_metni}", flush=True)
+
 sonuc = []
 for n, sahne in enumerate(veri["sahneler"], start=1):
-    if sahne.get("karakter_gorunur", True):
-        prompt = f"{sahne['prompt']}. Main character: {karakter}. Style: {STIL}"
+    _, kamera, gorunur = PLANLAR[(n - 1) % len(PLANLAR)]
+    mekan = temiz(sahne.get("mekan"), "a plain dark room")
+    nesne = temiz(sahne.get("nesne"))
+    nesne_metni = f" Key object in the scene: {nesne}." if nesne else ""
+    if gorunur:
+        aksiyon = temiz(sahne.get("aksiyon"), "standing still")
+        bakis = temiz(sahne.get("bakis"), "something ahead")
+        yuz = temiz(sahne.get("yuz"), "worried")
+        prompt = (
+            f"{STIL_BAS} {kamera}. Location: {mekan}. "
+            f"Character: {karakter_metni}, {aksiyon}, looking at {bakis}, {yuz} expression, "
+            f"not looking at the camera, not smiling.{nesne_metni} {STIL_SON}"
+        )
     else:
-        prompt = f"{sahne['prompt']}. Style: {STIL}"
-    print(f"Sahne {n} tarifi: {sahne['prompt']}", flush=True)
+        prompt = f"{STIL_BAS} {kamera}. Location: {mekan}.{nesne_metni} {STIL_SON}"
+    print(f"Sahne {n}: {prompt[len(STIL_BAS) + 1:][:230]}", flush=True)
     dosya = resim_uret(prompt, n)
     sonuc.append({"metin": sahne["metin"], "gorsel": dosya})
 
