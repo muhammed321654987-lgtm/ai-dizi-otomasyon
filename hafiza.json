@@ -1,0 +1,11 @@
+{
+  "bolumler": [
+    {
+      "no": 1,
+      "ozet": "Kerem, dedesinin evinde sakin bir akşam geçirirken mutfaktan gelen gizemli bir damlama sesiyle irkilir. Ya güvenliğini seçip kapıyı kapatacak ya da tehlikeyi göze alıp içeri girecektir.",
+      "secenek_a": "Mutfak kapısını kapat, ama gerçeği asla öğrenemezsin.",
+      "secenek_b": "Karanlık mutfağa gir, ama buradaki tek yabancı sen olursun.",
+      "secilen": null
+    }
+  ]
+}
