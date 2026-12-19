@@ -15,8 +15,8 @@ STIL_BAS = (
     "not LEGO, no studs, not a toy photo, not Pixar-style."
 )
 STIL_SON = (
-    "The whole environment is built from simple blocky Roblox parts: flat walls, plain floors, simple props. "
-    "Dark moody atmosphere with dim lighting, no fog. Vertical composition, no text, no letters, no watermark."
+    "The whole environment, including all furniture and props, is built from simple blocky Roblox parts. "
+    "No fog. Vertical composition, no text, no letters, no watermark."
 )
 KARAKTER_BAZ = (
     "a classic blocky Roblox-style avatar (round cylinder head, rectangular torso, rectangular arms and legs)"
@@ -86,6 +86,13 @@ Her sahne için aşağıdaki alanları İNGİLİZCE doldur:
   "bakis": karakter neye bakıyor (örneğin "the door", "the dark corridor ahead", "the floor",
            "something behind it"). ASLA kameraya bakmasın.
   "yuz": yüz ifadesi: "worried", "scared", "tense" veya "neutral". ASLA gülümsemesin.
+  "esyalar": bu mekanda normalde bulunan 4-6 eşya, virgülle (örneğin oturma odası için
+           "a sofa, a coffee table, a TV, a bookshelf, a rug, a floor lamp"; mutfak için "a table, chairs, a fridge,
+           a stove, cupboards"). Mekan aynıysa ardışık sahnelerde aynı eşyaları yaz. Mekanın gündelik ve gerçekçi
+           görünmesi için eşyalar mekana uygun olsun.
+  "atmosfer": o anın ışığı ve havası, şu üçünden biri: "warm calm evening light" (hikayenin sakin, gündelik kısmı),
+           "uneasy dim light" (tuhaflık başladığında), "dark tense atmosphere" (gerilimin zirvesinde).
+           Hikaye ilerledikçe sakinden gergine doğru geçsin.
   "nesne": karedeki en önemli nesne (örneğin "an old wooden door with scratch marks"), yoksa boş bırak.
 
 Aşağıdaki sahneler için kamera planları sabittir (planı sen yazma, kod ekleyecek). Alanları plana uygun doldur.
@@ -95,7 +102,7 @@ __PLAN__
 
 Sadece geçerli JSON döndür, şu biçimde:
 {"karakter": {"sac": "...", "ust": "...", "alt": "...", "ayakkabi": "..."},
- "sahneler": [{"metin": "...", "mekan": "...", "aksiyon": "...", "bakis": "...", "yuz": "...", "nesne": "..."}]}
+ "sahneler": [{"metin": "...", "mekan": "...", "esyalar": "...", "atmosfer": "...", "aksiyon": "...", "bakis": "...", "yuz": "...", "nesne": "..."}]}
 
 HİKAYE:
 __HIKAYE__
@@ -185,6 +192,9 @@ sonuc = []
 for n, sahne in enumerate(veri["sahneler"], start=1):
     _, kamera, gorunur = PLANLAR[(n - 1) % len(PLANLAR)]
     mekan = temiz(sahne.get("mekan"), "a plain dark room")
+    esyalar = temiz(sahne.get("esyalar"))
+    esya_metni = f", furnished with {esyalar}" if esyalar else ""
+    atmosfer = temiz(sahne.get("atmosfer"), "uneasy dim light")
     nesne = temiz(sahne.get("nesne"))
     nesne_metni = f" Key object in the scene: {nesne}." if nesne else ""
     if gorunur:
@@ -192,12 +202,15 @@ for n, sahne in enumerate(veri["sahneler"], start=1):
         bakis = temiz(sahne.get("bakis"), "something ahead")
         yuz = temiz(sahne.get("yuz"), "worried")
         prompt = (
-            f"{STIL_BAS} {kamera}. Location: {mekan}. "
+            f"{STIL_BAS} {kamera}. Location: {mekan}{esya_metni}. Lighting: {atmosfer}. "
             f"Character: {karakter_metni}, {aksiyon}, looking at {bakis}, {yuz} expression, "
             f"not looking at the camera, not smiling.{nesne_metni} {STIL_SON}"
         )
     else:
-        prompt = f"{STIL_BAS} {kamera}. Location: {mekan}.{nesne_metni} {STIL_SON}"
+        prompt = (
+            f"{STIL_BAS} {kamera}. Location: {mekan}{esya_metni}. Lighting: {atmosfer}."
+            f"{nesne_metni} {STIL_SON}"
+        )
     print(f"Sahne {n}: {prompt[len(STIL_BAS) + 1:][:230]}", flush=True)
     dosya = resim_uret(prompt, n)
     sonuc.append({"metin": sahne["metin"], "gorsel": dosya})
