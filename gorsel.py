@@ -25,32 +25,51 @@ KARAKTER_BAZ = (
 MODELLER = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
 GORSEL_MODELLERI = ["flux", "zimage"]
 BOYUTLAR = [(720, 1280), (1024, 1024)]
-SAHNE_SAYISI = 10
+SAHNE_SAYISI = 14
 SEED = random.randint(1, 1000000)  # tum sahnelerde ayni seed, karakter tutarliligi icin
 
 # Kamera plani KOD tarafindan sabitlenir. Sirayla kullanilir.
 # (aciklama Turkce, resim komutuna eklenen Ingilizce metin, karakter gorunur mu)
 PLANLAR = [
     ("çok geniş plan, karakter çok küçük ve uzakta",
-     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
-    ("geniş plan, karakter küçük ve uzakta",
-     "Wide shot, full location visible, the small avatar far from the camera", True),
-    ("karakterin gözünden (POV), karakter görünmez",
-     "First-person POV shot through the character's eyes, no character visible", False),
-    ("çok geniş plan, karakter çok küçük ve uzakta",
-     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
+     "Extreme wide shot, the tiny avatar placed off-center, far from the camera", True),
+    ("ÇEVRE PLANI: mekanın geniş görüntüsü, karakter YOK",
+     "Wide establishing shot of the location, no character in the frame", False),
+    ("geniş plan, karakter küçük, kadrajın kenarında",
+     "Wide shot, full location visible, the small avatar placed off-center, far from the camera", True),
     ("uzaktan omuz üstü plan, karakter arkadan görünür",
      "Over-the-shoulder shot from far behind the small avatar, seen from behind, looking at the scene ahead", True),
+    ("ÇEVRE PLANI: hikayede geçen önemli bir nesne ya da kapı yakından, karakter YOK",
+     "Medium shot of the key object or doorway, no character in the frame", False),
     ("karakterin gözünden (POV), karakter görünmez",
      "First-person POV shot through the character's eyes, no character visible", False),
     ("yüksek açıdan geniş plan, karakter küçük",
      "High angle wide shot looking down at the small avatar in the large space", True),
-    ("alçak açıdan geniş plan, mekan devasa, karakter küçük ve uzakta",
-     "Low angle wide shot, the location looks huge, the small avatar far away", True),
+    ("ÇEVRE PLANI: hikayede bahsedilen başka bir oda ya da yer, karakter YOK",
+     "Wide shot of another room or place mentioned in the story, no character in the frame", False),
     ("orta plan, karakter yan ya da arkadan görünür (yüzü kameraya dönük değil)",
      "Medium shot of the avatar seen from the side, face turned away from the camera", True),
+    ("karakterin gözünden (POV), karakter görünmez",
+     "First-person POV shot through the character's eyes, no character visible", False),
+    ("alçak açıdan geniş plan, mekan devasa, karakter küçük ve uzakta",
+     "Low angle wide shot, the location looks huge, the small avatar far away", True),
+    ("ÇEVRE PLANI: tehdit ya da anormal olayın olduğu yer ya da nesne, karakter YOK",
+     "Close shot of the source of the threat or the strange event, no character in the frame", False),
     ("çok geniş plan, karakter çok küçük ve uzakta",
-     "Extreme wide shot, the tiny avatar barely visible far from the camera", True),
+     "Extreme wide shot, the tiny avatar placed off-center, far from the camera", True),
+    ("geniş plan, karakter küçük, çaresiz bir duruşta",
+     "Wide shot of the avatar alone in the space, small and far from the camera", True),
+]
+
+YUZLER = {
+    "worried": "worried face, eyebrows slightly lowered, mouth a small flat line",
+    "scared": "scared face, wide eyes, small round open mouth",
+    "tense": "tense serious face, mouth a flat line",
+    "neutral": "calm serious face, mouth a flat line",
+}
+POZLAR = [
+    "walking slowly", "crouching low", "leaning against a wall", "peeking around a corner",
+    "sitting on the edge of a chair", "backing away slowly", "reaching forward", "hiding behind furniture",
 ]
 
 with open("bolum.txt", encoding="utf-8") as f:
@@ -67,8 +86,11 @@ Sen bir sahne yönetmenisin. Aşağıdaki kısa Türkçe hikayeyi SAHNE_SAYISI a
 bir resim yapay zekasına verilecek şekilde yapılandır. Resim yapay zekası hikayeyi bilmez, sadece senin
 doldurduğun alanları okur. Bu yüzden her alan kısa, net ve somut olsun.
 
-"metin": Hikayeden birebir kopyalanmış ardışık cümleler. Sahnelerin metinleri sırayla birleşince
-hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin. (Türkçe)
+"metin": Hikayeden birebir kopyalanmış ardışık cümleler (ya da çok uzun cümleyse cümle parçaları). Sahnelerin metinleri
+sırayla birleşince hikayenin tamamı çıkmalı, hiçbir kelime atlanmasın veya değişmesin. (Türkçe)
+SAHNE UZUNLUĞU hikayenin hızına uysun: sakin ve yavaş kısımlarda sahne uzun olsun (2-3 cümle, 15-30 kelime);
+hızlı, gergin ve can alıcı anlarda sahne çok kısa olsun (tek kısa cümle ya da cümle parçası, en fazla 8 kelime).
+Bütün sahneler aynı uzunlukta olmasın.
 
 "karakter" (İNGİLİZCE, her alan çok kısa, bütün sahnelerde AYNI kalacak):
   "sac": saç (örneğin "short black blocky hair"),
@@ -76,33 +98,35 @@ hikayenin tamamı çıkmalı, hiçbir cümle atlanmasın veya değişmesin. (Tü
   "alt": alt kıyafet (örneğin "gray pants"),
   "ayakkabi": ayakkabı (örneğin "white sneakers").
 
-Her sahne için aşağıdaki alanları İNGİLİZCE doldur:
-  "mekan": sahnenin geçtiği yer, tek kısa ifade, basit ve blok parçalardan yapılmış gibi
-           (örneğin "a plain concrete basement room with metal shelves"). Hikaye mekan değiştirmediği sürece
-           ardışık sahnelerde aynı mekanı yaz.
-  "aksiyon": karakterin o anda yaptığı TEK net fiziksel hareket (örneğin "walking slowly forward",
-           "standing still", "crouching behind a crate", "reaching toward a door handle", "backing away", "running").
-           Saçma, komik ya da boş hareketler yazma. El sallama, dans, zıplama yok.
-  "bakis": karakter neye bakıyor (örneğin "the door", "the dark corridor ahead", "the floor",
-           "something behind it"). ASLA kameraya bakmasın.
-  "yuz": yüz ifadesi: "worried", "scared", "tense" veya "neutral". ASLA gülümsemesin.
-  "esyalar": bu mekanda normalde bulunan 4-6 eşya, virgülle (örneğin oturma odası için
-           "a sofa, a coffee table, a TV, a bookshelf, a rug, a floor lamp"; mutfak için "a table, chairs, a fridge,
-           a stove, cupboards"). Mekan aynıysa ardışık sahnelerde aynı eşyaları yaz. Mekanın gündelik ve gerçekçi
-           görünmesi için eşyalar mekana uygun olsun.
-  "atmosfer": o anın ışığı ve havası, şu üçünden biri: "warm calm evening light" (hikayenin sakin, gündelik kısmı),
+Her sahne için aşağıdaki alanları doldur:
+  "tempo": "hizli", "normal" ya da "yavas". Metin hızlı ve gerginse hizli, sakin ve yavaşsa yavas.
+  "gerilim": 1 ile 5 arası tam sayı. O sahnedeki anlatıcının duygusu: 1 sakin ve gündelik, 2 hafif tedirgin,
+           3 gergin, 4 korkmuş, 5 panik ve zirve. Genelde artan olsun, son iki sahne 4 ya da 5 olsun.
+  "mekan": (İNGİLİZCE) sahnenin geçtiği yer, tek kısa ifade, basit ve blok parçalardan yapılmış gibi
+           (örneğin "a plain living room"). Hikaye mekan değiştirmediği sürece ardışık sahnelerde aynı mekanı yaz.
+  "esyalar": (İNGİLİZCE) bu mekanda normalde bulunan 4-6 eşya, virgülle (örneğin "a sofa, a coffee table, a TV,
+           a bookshelf, a rug, a floor lamp"). Mekan aynıysa aynı eşyaları yaz.
+  "atmosfer": (İNGİLİZCE) şu üçünden biri: "warm calm evening light" (sakin, gündelik kısım),
            "uneasy dim light" (tuhaflık başladığında), "dark tense atmosphere" (gerilimin zirvesinde).
-           Hikaye ilerledikçe sakinden gergine doğru geçsin.
-  "nesne": karedeki en önemli nesne (örneğin "an old wooden door with scratch marks"), yoksa boş bırak.
+  "aksiyon": (İNGİLİZCE) karakterin o anda yaptığı TEK net fiziksel hareket. Ardışık sahnelerde FARKLI duruş kullan:
+           walking slowly, crouching low, leaning against a wall, peeking around a corner, sitting on the edge of a chair,
+           backing away slowly, reaching forward, hiding behind furniture gibi. "standing still" en fazla 2 sahnede olsun.
+           Saçma ya da boş hareketler yazma. El sallama, dans, zıplama yok.
+  "bakis": (İNGİLİZCE) karakter neye bakıyor (örneğin "the kitchen door", "the dark hallway", "the floor").
+           ASLA kameraya bakmasın.
+  "yuz": "worried", "scared", "tense" veya "neutral" (ASLA gülümsemesin).
+  "nesne": (İNGİLİZCE) karedeki en önemli nesne (örneğin "the half-open kitchen door"), yoksa boş bırak.
 
-Aşağıdaki sahneler için kamera planları sabittir (planı sen yazma, kod ekleyecek). Alanları plana uygun doldur.
-POV sahnelerinde karakter görünmez, bu yüzden "aksiyon", "bakis" ve "yuz" alanlarını boş string yap
-ve "mekan" ile "nesne" alanlarını karakterin gördüğü şeye göre doldur:
+Kamera planları sabittir (planı sen yazma, kod ekleyecek). Alanları plana uygun doldur.
+- ÇEVRE PLANI ve POV sahnelerinde karakter görünmez: "aksiyon", "bakis" ve "yuz" alanlarını boş string yap,
+  "mekan", "esyalar" ve "nesne" alanlarını karenin göstereceği şeye göre doldur.
+- Hikayede geçen her önemli yer ya da nesne (örneğin mutfak kapısı, koridor, pencere, bir ses kaynağı) en az bir
+  çevre planında ya da POV sahnesinde görünsün. Çevre planları hikayenin o anki konusunu göstersin.
 __PLAN__
 
 Sadece geçerli JSON döndür, şu biçimde:
 {"karakter": {"sac": "...", "ust": "...", "alt": "...", "ayakkabi": "..."},
- "sahneler": [{"metin": "...", "mekan": "...", "esyalar": "...", "atmosfer": "...", "aksiyon": "...", "bakis": "...", "yuz": "...", "nesne": "..."}]}
+ "sahneler": [{"metin": "...", "tempo": "normal", "gerilim": 1, "mekan": "...", "esyalar": "...", "atmosfer": "...", "aksiyon": "...", "bakis": "...", "yuz": "...", "nesne": "..."}]}
 
 HİKAYE:
 __HIKAYE__
@@ -189,22 +213,26 @@ karakter_metni = (
 print(f"Karakter: {karakter_metni}", flush=True)
 
 sonuc = []
+poz_sayac = 0
 for n, sahne in enumerate(veri["sahneler"], start=1):
     _, kamera, gorunur = PLANLAR[(n - 1) % len(PLANLAR)]
-    mekan = temiz(sahne.get("mekan"), "a plain dark room")
+    mekan = temiz(sahne.get("mekan"), "a plain room")
     esyalar = temiz(sahne.get("esyalar"))
     esya_metni = f", furnished with {esyalar}" if esyalar else ""
     atmosfer = temiz(sahne.get("atmosfer"), "uneasy dim light")
     nesne = temiz(sahne.get("nesne"))
     nesne_metni = f" Key object in the scene: {nesne}." if nesne else ""
     if gorunur:
-        aksiyon = temiz(sahne.get("aksiyon"), "standing still")
+        aksiyon = temiz(sahne.get("aksiyon"))
+        if not aksiyon or aksiyon.lower().startswith("standing"):
+            aksiyon = POZLAR[poz_sayac % len(POZLAR)]
+            poz_sayac += 1
         bakis = temiz(sahne.get("bakis"), "something ahead")
-        yuz = temiz(sahne.get("yuz"), "worried")
+        yuz = YUZLER.get(temiz(sahne.get("yuz"), "worried").lower(), YUZLER["worried"])
         prompt = (
             f"{STIL_BAS} {kamera}. Location: {mekan}{esya_metni}. Lighting: {atmosfer}. "
-            f"Character: {karakter_metni}, {aksiyon}, looking at {bakis}, {yuz} expression, "
-            f"not looking at the camera, not smiling.{nesne_metni} {STIL_SON}"
+            f"Character: {karakter_metni}, {aksiyon}, looking at {bakis}, {yuz}, "
+            f"eyes not looking at the camera.{nesne_metni} {STIL_SON}"
         )
     else:
         prompt = (
@@ -213,7 +241,14 @@ for n, sahne in enumerate(veri["sahneler"], start=1):
         )
     print(f"Sahne {n}: {prompt[len(STIL_BAS) + 1:][:230]}", flush=True)
     dosya = resim_uret(prompt, n)
-    sonuc.append({"metin": sahne["metin"], "gorsel": dosya})
+    try:
+        gerilim = max(1, min(5, int(sahne.get("gerilim", 3))))
+    except Exception:
+        gerilim = 3
+    tempo = temiz(sahne.get("tempo"), "normal").lower()
+    if tempo not in ("hizli", "normal", "yavas"):
+        tempo = "normal"
+    sonuc.append({"metin": sahne["metin"], "gorsel": dosya, "gerilim": gerilim, "tempo": tempo})
 
 with open("sahneler.json", "w", encoding="utf-8") as f:
     json.dump(sonuc, f, ensure_ascii=False, indent=2)
