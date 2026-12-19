@@ -57,28 +57,27 @@ def sure_olc(dosya):
 
 
 def gemini_klip(client, metin, stil, dosya):
+    # Her model icin tek deneme, uzun beklemek yok
     for model in TTS_MODELLER:
-        for deneme in range(2):
-            try:
-                sonuc = client.interactions.create(
-                    model=model,
-                    input=[{
-                        "type": "user_input",
-                        "content": [{
-                            "type": "text",
-                            "text": metin,
-                            "annotations": [{"type": "speech_metadata", "style": stil}],
-                        }],
+        try:
+            sonuc = client.interactions.create(
+                model=model,
+                input=[{
+                    "type": "user_input",
+                    "content": [{
+                        "type": "text",
+                        "text": metin,
+                        "annotations": [{"type": "speech_metadata", "style": stil}],
                     }],
-                    response_format={"type": "audio"},
-                    generation_config={"speech_config": [{"voice": GEMINI_SES}]},
-                )
-                with open(dosya, "wb") as f:
-                    f.write(base64.b64decode(sonuc.output_audio.data))
-                return True
-            except Exception as e:
-                print(f"{model} hata: {str(e)[:250]}", flush=True)
-                time.sleep(5 * (deneme + 1))
+                }],
+                response_format={"type": "audio"},
+                generation_config={"speech_config": [{"voice": GEMINI_SES}]},
+            )
+            with open(dosya, "wb") as f:
+                f.write(base64.b64decode(sonuc.output_audio.data))
+            return True
+        except Exception as e:
+            print(f"{model} hata: {str(e)[:250]}", flush=True)
     return False
 
 
@@ -108,18 +107,23 @@ with open("sahneler.json", encoding="utf-8") as f:
 
 client = genai.Client(
     api_key=os.environ["GEMINI_API_KEY"],
-    http_options=types.HttpOptions(api_version="v1beta", timeout=120000),
+    http_options=types.HttpOptions(api_version="v1beta", timeout=45000),
 )
 
 liste = []
+hata_serisi = 0  # ust uste kac sahnede Gemini sesi basarisiz oldu
 for i, s in enumerate(sahneler):
+    t_basla = time.time()
     gerilim = int(s.get("gerilim", 3))
     tempo = s.get("tempo", "normal")
     son_sahne = i == len(sahneler) - 1
     stil = STILLER.get(gerilim, STILLER[3]) + TEMPO_EK.get(tempo, "") + (SON_EK if son_sahne else "")
     ham = f"ham_{i}.bin"
     print(f"Sahne {i + 1}/{len(sahneler)} seslendiriliyor (gerilim {gerilim}, tempo {tempo})...", flush=True)
-    ok = gemini_klip(client, s["metin"], stil, ham)
+    ok = False
+    if hata_serisi < 2:
+        ok = gemini_klip(client, s["metin"], stil, ham)
+        hata_serisi = 0 if ok else hata_serisi + 1
     if not ok:
         print("Gemini sesi alinamadi, bu sahne edge-tts ile okunuyor", flush=True)
         edge_klip(s["metin"], gerilim, tempo, ham)
@@ -131,7 +135,7 @@ for i, s in enumerate(sahneler):
     s["ses_suresi"] = round(sure_olc(klip), 3)
     s["sure"] = round(s["ses_suresi"] + aralik, 3)
     liste += [klip, sil]
-    time.sleep(1)
+    print(f"  tamam ({time.time() - t_basla:.0f} sn)", flush=True)
 
 with open("liste.txt", "w") as f:
     for d in liste:
