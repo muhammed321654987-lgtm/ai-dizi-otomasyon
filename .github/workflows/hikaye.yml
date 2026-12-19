@@ -19,13 +19,13 @@ jobs:
       - run: python -u hikaye.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      - run: python -u ses.py
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python -u gorsel.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+      - run: python -u ses.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python -u video.py
       - name: Hafizayi kaydet
         run: |
