@@ -6,7 +6,7 @@ from google import genai
 from google.genai import types
 
 TUR = "korku"  # istersen "komedi" yaz
-KELIME = 115
+KELIME = 125
 MODELLER = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"]
 HAFIZA = "hafiza.json"
 
@@ -16,19 +16,16 @@ client = genai.Client(
 )
 
 ORTAMLAR = [
-    "terk edilmiş bir hastane", "sisli bir orman yolu", "gece boş bir metro istasyonu",
-    "ıssız bir deniz feneri", "gece yarısı durmayan bir tren", "bodrum katındaki eski bir depo",
-    "kapanmış bir fabrika", "uzun bir tünel", "boş bir sinema salonu",
-    "kapalı sezondaki bir otel", "kuytu bir mağara", "gece yarısı boş bir market",
-    "terk edilmiş bir köy", "sisli bir gölün kıyısındaki kulübe", "durmuş bir lunapark",
-    "eski bir gemi", "kimsenin gitmediği bir kütüphane", "yolun ortasında kalmış bir karavan",
+    "kahramanın kendi evi", "yeni taşındığı daire", "yazlık bir ev", "köydeki dede evi",
+    "bir otel odası", "gece vardiyasından sonra boş bir ofis", "kiralık bir dağ evi",
+    "apartmanın bodrum katındaki ortak depo", "yolda bozulan bir araç ve yakındaki benzinlik",
+    "kamp için kurulmuş bir çadır ve çevresi", "eski bir yurt odası", "kahramanın çalıştığı küçük bir market",
 ]
 
 if TUR == "korku":
     tur_tarifi = (
-        "yavaş ilerleyen, atmosferik ve gerilimli bir korku hikayesi (slow burn). Gerçekçi ve sade olsun, "
-        "absürt ya da komik olmasın. Gerilim, küçük ipuçlarıyla (bir ses, bir gölge, açık kalmış bir kapı, "
-        "garip bir koku, bir kapıdaki iz) yavaş yavaş artsın"
+        "yavaş ilerleyen, gündelik hayatla başlayıp gerilime dönüşen, atmosferik bir korku hikayesi (slow burn). "
+        "Gerçekçi ve sade olsun, absürt ya da komik olmasın"
     )
 else:
     tur_tarifi = "komedi hikayesi. Gerçekçi karakterler, tanıdık Türk kültürü esprileri olsun"
@@ -47,7 +44,7 @@ if bolumler and not bolumler[-1].get("secilen"):
 if not bolumler:
     baslangic = (
         f"Bu serinin 1. bölümü. Ortam: {random.choice(ORTAMLAR)}. "
-        "Kahramanı (ismiyle) ve ilk olayı tanıt."
+        "Kahramanı (ismiyle) sıradan bir günlük anda tanıt."
     )
 else:
     gecmis = "\n".join(f"Bölüm {b['no']}: {b['ozet']}" for b in bolumler[-5:])
@@ -57,20 +54,44 @@ else:
         f"Bu serinin {len(bolumler) + 1}. bölümü. Önceki bölümlerin özeti:\n{gecmis}\n\n"
         f"İzleyiciler önceki bölümün sonunda şu seçeneği seçti: {secim}\n"
         "Bu bölüm bu seçimin sonucuyla başlasın. Aynı kahramanla ve aynı olay örgüsüyle devam etsin, "
-        "olay ilerlesin, yeni bir tehlike ya da sürpriz çıksın. Önceki bölümü baştan anlatma."
+        "olay ilerlesin ama yavaş ve gerilimli kalsın. Önceki bölümü baştan anlatma."
+    )
+
+if not bolumler:
+    acilis_kurali = (
+        "1) Gündelik açılış (ilk 2-3 cümle, yaklaşık 10 saniyelik okuma): kahramanı ismiyle ve sıradan bir günlük anda tanıt\n"
+        "   (örneğin işten eve geldi, yemek hazırlıyor, duş aldı, bir şey izliyor). Hikaye olayın ortasında BAŞLAMASIN.\n"
+        "   İlk cümlede tehlike, korku ya da garip bir ses OLMASIN. Mekanı somut eşyalarla hissettir (koltuk, mutfak, televizyon gibi)."
+    )
+else:
+    acilis_kurali = (
+        "1) Sakin devam açılışı (ilk 2-3 cümle, yaklaşık 10 saniyelik okuma): önceki seçimin sonucunu anlat, ama telaşlı değil,\n"
+        "   kahramanın o andaki durumunu, çevresini ve ruh halini sakin biçimde hissettir. Hemen aksiyona ya da yeni bir tehlikeye atlama.\n"
+        "   Mekanı somut eşyalarla hissettir."
     )
 
 komut = f"""
 Türkçe, kısa bir hikaye serisinin bir bölümünü yaz: {tur_tarifi}.
 {baslangic}
 
-Yaklaşık {KELIME} kelime olsun, en fazla 14 cümle. Cümleler kısa olsun, anlatıcı sanki izleyiciye birinci tekil kişiyle anlatıyormuş gibi konuşsun.
+Yaklaşık {KELIME} kelime olsun, en fazla 16 cümle. Cümleler kısa olsun, anlatıcı sanki izleyiciye birinci tekil kişiyle anlatıyormuş gibi konuşsun.
 
-Kurallar:
-- İlk cümle hemen merak uyandırsın, ama hikaye telaşlı değil, yavaş ve gerilimli ilerlesin.
-- En fazla 2-3 olay anlat. Her cümle yeni bir olay olmasın: bekleyişe, sessizliğe, kahramanın çevresine ve tedirginliğine yer ver.
-- Tek büyük sürprizi ya da tehdidi bölümün sonuna doğru ver.
-- Hikaye okul, apartman gibi sıradan yerlerle sınırlı kalmasın. Kahraman yeni mekanlara da gidebilir.
+Yapı (sırayla):
+{acilis_kurali}
+2) Küçük bir tuhaflık: sıradan akışı bozan çok küçük bir şey (bir ses, bir gölge, açık kalmış bir kapı, garip bir koku).
+   Gerilim yavaş yavaş artsın. Toplam en fazla 2-3 olay anlat, her cümle yeni bir olay olmasın.
+3) Can alıcı ikilem: kahraman iki zor seçenek arasında kalsın.
+
+İkilem kuralları (çok önemli):
+- Seçenekler BASİT olmasın. "Kapıyı kitle" ya da "bakmaya git" gibi sıradan seçenekler yasak.
+- Her seçenek bir şeyden vazgeçmeyi gerektirsin: biri güvenlik, merak, sevdiği biri ya da bir sırla ilgili olsun.
+  İki seçenek farklı değerlere dayansın (örneğin kendini kurtarmak ile birini kurtarmak, gerçeği öğrenmek ile güvende kalmak).
+- Her seçeneğin içinde kısa bir neden ya da bedel olsun (en fazla 15 kelime), izleyiciyi gerçekten düşündürsün.
+- Örnek sadece seviyeyi göstermek için, aynen kopyalama:
+  "A: Sesin geldiği kapıyı aç, ama içindekiyle yalnız kalırsın. B: Telefondaki kardeşine koş, ama bu kapıyı açık bırakırsın."
+
+Genel kurallar:
+- Hikaye okul, apartman gibi sıradan yerlerle sınırlı kalmasın. Kahraman gerekirse yeni mekanlara gidebilir.
 - Bölüm, kahramanı zor bir ikilemde bırakarak bitsin. İki seçenek de riskli ama cazip olsun.
 - Son cümle tam olarak şu olsun: "A: ... B: ... A mı yoksa B mi? Yoruma yaz." Seçenekler kısa ve net olsun.
 - İkilemi önce soru cümlesi olarak sorma. Hikaye, kahramanın çaresiz kaldığı bir cümleyle bitsin, seçenekleri sadece son cümlede ver.
