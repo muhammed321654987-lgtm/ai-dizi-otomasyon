@@ -5,6 +5,13 @@
       "ozet": "Kerem, dedesinin evinde sakin bir akşam geçirirken mutfaktan gelen gizemli bir damlama sesiyle irkilir. Ya güvenliğini seçip kapıyı kapatacak ya da tehlikeyi göze alıp içeri girecektir.",
       "secenek_a": "Mutfak kapısını kapat, ama gerçeği asla öğrenemezsin.",
       "secenek_b": "Karanlık mutfağa gir, ama buradaki tek yabancı sen olursun.",
+      "secilen": "B"
+    },
+    {
+      "no": 2,
+      "ozet": "Kerem karanlık mutfakta annesinin antika fincanını bulur ve evin içinde doğaüstü bir nefes alış hisseder. Karşısında iki zorlu ve bedel ödeten seçenekle kalakalır.",
+      "secenek_a": "Fincanı alıp evden kaç, ama annenin tek hatırasını sonsuza dek karanlıkta bırak.",
+      "secenek_b": "Fincanı mutfakta bırakıp içeri dön, ama evin nefesini sonsuza dek içine mühürle.",
       "secilen": null
     }
   ]
