@@ -6,6 +6,7 @@ on:
 jobs:
   uret:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -23,7 +24,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
-      - run: python -u ses.py
+      - name: Seslendirme
+        timeout-minutes: 15
+        run: python -u ses.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python -u video.py
