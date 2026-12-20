@@ -12,6 +12,13 @@
       "ozet": "Kerem karanlık mutfakta annesinin antika fincanını bulur ve evin içinde doğaüstü bir nefes alış hisseder. Karşısında iki zorlu ve bedel ödeten seçenekle kalakalır.",
       "secenek_a": "Fincanı alıp evden kaç, ama annenin tek hatırasını sonsuza dek karanlıkta bırak.",
       "secenek_b": "Fincanı mutfakta bırakıp içeri dön, ama evin nefesini sonsuza dek içine mühürle.",
+      "secilen": "B"
+    },
+    {
+      "no": 3,
+      "ozet": "Kerem, gece yarısı televizyon izlerken evinde gerçekleşen doğaüstü olaylarla ve gizemli izlerle karşılaşır. Korku dolu anlar yaşayan karakter, köpeğiyle birlikte tehlikeli bir kararün eşiğine gelir.",
+      "secenek_a": "Pamuk'u kucağına alıp aynaya yürü ve varlığın dikkatini çek.",
+      "secenek_b": "Pamuk'u kucağına alıp dış kapıdan kaç ve köpeği yalnız bırakma.",
       "secilen": null
     }
   ]
