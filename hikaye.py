@@ -12,46 +12,42 @@ HAFIZA = "hafiza.json"
 
 client = genai.Client(
     api_key=os.environ["GEMINI_API_KEY"],
-    http_options=types.HttpOptions(timeout=90000),
+    http_options=types.HttpOptions(timeout=120000),
 )
 
+# Ilk bolumun gecmesi icin gundelik ama cesitli mekanlar (evle sinirli kalma)
 ORTAMLAR = [
-    "kahramanın kendi evi", "yeni taşındığı daire", "yazlık bir ev", "köydeki dede evi",
-    "bir otel odası", "gece vardiyasından sonra boş bir ofis", "kiralık bir dağ evi",
-    "apartmanın bodrum katındaki ortak depo", "yolda bozulan bir araç ve yakındaki benzinlik",
-    "kamp için kurulmuş bir çadır ve çevresi", "eski bir yurt odası", "kahramanın çalıştığı küçük bir market",
+    "gece vardiyasındaki bir otopark", "sisli bir orman yolunda bozulan araba", "boş bir metro istasyonu",
+    "kiralık bir dağ evi", "bir otel koridoru ve odası", "gece geç saatte kalan bir ofis binası",
+    "terk edilmiş gibi görünen bir benzinlik", "yurt odası ve yurdun koridoru", "yazlık sitedeki boş bir ev",
+    "kamp için kurulmuş bir çadır ve çevresi", "bodrum katındaki bir depo", "kapanış saatindeki bir market",
+    "uzun yolda durmuş bir otobüs", "gece nöbetindeki bir hastane koridoru", "köy evi ve ahırı",
+    "eski bir apartmanın merdiveni ve asansörü", "kahramanın yeni taşındığı geniş bir daire",
 ]
 
 # Serinin korku seviyesi bolum numarasiyla yavas yavas artar.
 SEVIYELER = {
     1: (
-        "Bu seviyede gün tamamen gündelik başlar. Bölümün son üçte birinde, kahramanın tedirgin olmasını gerçekten "
-        "haklı çıkaran TEK ve net bir anormallik olsun: açıklanamayan ama henüz tehdit etmeyen bir şey "
-        "(örneğin kimsenin olmadığı evde kendi adının fısıldanması, kilitli bir kapının içeriden açık bulunması, "
-        "telefonda kendi sesinin kaydı çıkması). Kan, şiddet ve canavar yok."
+        "Gün gündelik başlar. Bölümün sonunda, kahramanın tedirgin olmasını haklı çıkaran net ve fiziksel bir anormallik "
+        "olsun: açıklanamayan ama henüz saldırmayan bir şey. Kan, şiddet ve canavar yok."
     ),
     2: (
-        "Anormallik tekrar eder ve kahraman bunun gerçek olduğunu anlar. Henüz görünür bir varlık yok ama mekan "
-        "'canlıymış' gibi hissettirir; kahraman açıklanamayan bir iz, kayıt ya da değişiklik bulur."
+        "Anormallik tekrar eder ve kahraman bunun gerçek olduğunu anlar. Henüz kimse ya da hiçbir şey net görünmez, "
+        "ama bir iz, ses ya da değişiklik kahramanın yalnız olmadığını gösterir."
     ),
     3: (
-        "Somut bir işaret ya da varlık ilk kez kısaca görülür (bir gölge, camda bir silüet, yerde ayak izleri). "
+        "Somut bir varlık ya da işaret ilk kez kısaca görülür (karanlıkta bir silüet, camda bir yüz, yerde ayak izleri). "
         "Tehdit hissedilir ama kahramana dokunmaz."
     ),
-    4: (
-        "Varlık kahramana doğrudan yaklaşır, onunla iletişim kurar ya da onu yönlendirir. Gerçek bir tehlike vardır."
-    ),
+    4: "Varlık kahramana doğrudan yaklaşır ya da onu bir yere yönlendirir. Gerçek bir tehlike vardır.",
     5: (
-        "Tam korku: kovalanma ya da kaçış, kahramanın hayatı tehlikede, korkunç ve sinir bozucu görüntüler. "
+        "Tam korku: kovalanma ya da kaçış, kahramanın hayatı tehlikede, sinir bozucu görüntüler. "
         "Aşırı kanlı ya da grafik şiddet yok."
     ),
 }
 
 if TUR == "korku":
-    tur_tarifi = (
-        "gündelik hayatla başlayıp gerçekten ürkütücü bir anormalliğe varan, atmosferik bir korku hikayesi. "
-        "Gerçekçi ve sade olsun, absürt ya da komik olmasın"
-    )
+    tur_tarifi = "gündelik hayatla başlayıp gerçekten ürkütücü bir olaya varan korku hikayesi. Gerçekçi ve sade olsun"
 else:
     tur_tarifi = "komedi hikayesi. Gerçekçi karakterler, tanıdık Türk kültürü esprileri olsun"
 
@@ -71,98 +67,124 @@ seviye = min(bolum_no, 5)
 seviye_tarifi = SEVIYELER[seviye]
 
 if not bolumler:
-    baslangic = (
-        f"Bu serinin 1. bölümü. Ortam: {random.choice(ORTAMLAR)}. "
-        "Kahramanı (ismiyle) sıradan bir günlük anda tanıt."
-    )
-    acilis_kurali = (
-        "1) Gündelik açılış (ilk 2-3 cümle): kahramanı ismiyle ve sıradan bir günlük anda tanıt "
-        "(işten eve geldi, yemek yapıyor, bir şey izliyor gibi). Hikaye olayın ortasında BAŞLAMASIN, "
-        "ilk cümlede tehlike ya da garip bir ses olmasın. Aynı açılışta, ikilemde kullanılacak bir bağ yerleştir: "
-        "kahramanın sevdiği biri (arayan kardeşi, evdeki bir hayvan, bekleyen biri) ya da önemli bir nesne ya da görev."
+    baglam = (
+        f"Bu serinin 1. bölümü. Mekan: {random.choice(ORTAMLAR)}. "
+        "Kahramanı sıradan bir günlük anda tanıt."
     )
 else:
     gecmis = "\n".join(f"Bölüm {b['no']}: {b['ozet']}" for b in bolumler[-5:])
     son = bolumler[-1]
     secim = son["secenek_a"] if son["secilen"] == "A" else son["secenek_b"]
-    baslangic = (
+    baglam = (
         f"Bu serinin {bolum_no}. bölümü. Önceki bölümlerin özeti:\n{gecmis}\n\n"
         f"İzleyiciler önceki bölümün sonunda şu seçeneği seçti: {secim}\n"
-        "Bu bölüm bu seçimin sonucuyla başlasın. Aynı kahramanla ve aynı olay örgüsüyle devam etsin. "
-        "Önceki bölümü baştan anlatma."
-    )
-    acilis_kurali = (
-        "1) Kısa devam açılışı (ilk 2 cümle): önceki seçimin sonucunu anlat ve kahramanın o anki durumunu "
-        "göster. Hemen yeni bir tehlikeye atlama, ama oyalanma da. İkilemde kullanılacak bir bağ (sevdiği biri, "
-        "bir nesne, bir görev) bölümde yer alsın."
+        "Bu bölüm bu seçimin SONUCUYLA başlasın, aynı kahramanla ve aynı olay örgüsüyle devam etsin. "
+        "Hikaye gerekirse yeni bir mekana taşınabilir."
     )
 
-komut = f"""
-Türkçe, kısa bir hikaye serisinin bir bölümünü yaz: {tur_tarifi}.
-{baslangic}
 
-Yaklaşık {KELIME} kelime olsun, en fazla 16 cümle. Cümleler kısa olsun, anlatıcı sanki izleyiciye birinci tekil kişiyle anlatıyormuş gibi konuşsun.
-
-Korku seviyesi (bu bölüm için, 5 üzerinden {seviye}): {seviye_tarifi}
-
-Yapı (sırayla):
-{acilis_kurali}
-2) Gerilim yükselişi (kısa): kahramanın dikkatini çeken bir şey olsun; bunun sebebi mantıklı olabilir.
-3) Anormal olay: yukarıdaki korku seviyesine uygun, izleyicinin gerçekten ürpereceği net bir olay. Bunu açıkça ve somut anlat.
-4) Can alıcı ikilem: kahraman iki zor seçenek arasında kalsın.
-
-Üslup kuralları (çok önemli):
-- Gereksiz ayrıntı olmasın. Her cümle hikayeye yeni bir bilgi ya da gelişme katsın. Ses ya da iz listeleri (gıcırdama, damlama, rüzgar gibi),
-  aynı şeyi tekrar kontrol etme ve kahramanın sıradan şeylerle uğraşması yok.
-- Kahraman küçük ve sıradan şeylerden endişelenmesin (musluğun damlaması gibi). Endişesi ancak gerçekten anormal olay başlayınca olsun.
-- En fazla 3 olay anlat. Bölümün başı sakin ve normal, sonu gerçekten gergin olsun.
-
-İkilem kuralları (çok önemli):
-- Seçenekler anormal olaya DOĞRUDAN bağlı ve somut olsun, açılışta yerleştirdiğin bağı (sevdiği biri, nesne, görev) içersin.
-- Her seçeneğin geri dönüşü olmayan bir bedeli olsun. İki seçenek farklı değerlere dayansın
-  (örneğin kendini kurtarmak ile birini kurtarmak, gerçeği öğrenmek ile güvende kalmak).
-- Her seçenek 12-20 kelime olsun, bedelini açıkça söylesin. İzleyici "ben olsam ne yapardım?" diye düşünmeli.
-- "Kapıyı kitle", "bakmaya git" gibi basit seçenekler yasak.
-- Örnek sadece seviyeyi göstermek için, aynen kopyalama:
-  "A: Kardeşinin sesine inanıp kapıyı aç, ama arkandaki gölge seni görür. B: Kapıyı tutup sesi görmezden gel, ama kardeşin dışarıda tek kalır."
-
-Genel kurallar:
-- Hikaye okul, apartman gibi sıradan yerlerle sınırlı kalmasın. Kahraman gerekirse yeni mekanlara gidebilir.
-- Son cümle tam olarak şu olsun: "A: ... B: ... A mı yoksa B mi? Yoruma yaz."
-- İkilemi önce soru cümlesi olarak sorma. Hikaye, kahramanın çaresiz kaldığı bir cümleyle bitsin, seçenekleri sadece son cümlede ver.
-- Hikaye metninde başlık, madde işareti, yıldız, emoji, parantez içi not olmasın. Metin sesli okunacak.
-
-Sadece geçerli JSON döndür, şu biçimde:
-{{"hikaye": "...", "ozet": "...", "secenek_a": "...", "secenek_b": "..."}}
-- hikaye: bölümün tam metni
-- ozet: bu bölümde olanların kahramanın adıyla 2 cümlelik özeti
-- secenek_a ve secenek_b: hikayenin sonundaki A ve B seçeneklerinin kısa metni
-"""
-
-veri = None
-for deneme in range(5):
-    for model in MODELLER:
-        try:
-            print(f"{model} deneniyor...", flush=True)
-            cevap = client.models.generate_content(
-                model=model,
-                contents=komut,
-                config=types.GenerateContentConfig(response_mime_type="application/json"),
-            )
-            v = json.loads(cevap.text)
-            if all(k in v for k in ("hikaye", "ozet", "secenek_a", "secenek_b")):
-                veri = v
-                break
-        except Exception as e:
-            print(f"{model} hata verdi: {str(e)[:300]}", flush=True)
-    if veri:
-        break
-    bekleme = 60 * (deneme + 1)
-    print(f"{bekleme} saniye bekleyip tekrar deneniyor...", flush=True)
-    time.sleep(bekleme)
-
-if not veri:
+def json_cagir(komut, gerekli):
+    """Gemini'den JSON alir. Hata ya da eksik alan olursa tekrar dener."""
+    for deneme in range(4):
+        for model in MODELLER:
+            try:
+                print(f"{model} deneniyor...", flush=True)
+                cevap = client.models.generate_content(
+                    model=model,
+                    contents=komut,
+                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                )
+                v = json.loads(cevap.text)
+                if isinstance(v, dict) and all(k in v for k in gerekli):
+                    return v
+            except Exception as e:
+                print(f"{model} hata verdi: {str(e)[:300]}", flush=True)
+        bekleme = 30 * (deneme + 1)
+        print(f"{bekleme} saniye bekleyip tekrar deneniyor...", flush=True)
+        time.sleep(bekleme)
     raise SystemExit("Hikaye uretilemedi")
+
+
+# ---------------- 1) PLAN ----------------
+PLAN_KOMUT = f"""
+Sen bir korku hikayesi yazarısın. Türkçe, kısa bir hikaye serisinin bir bölümü için ÖNCE bir plan hazırla: {tur_tarifi}.
+{baglam}
+
+Korku seviyesi (5 üzerinden {seviye}): {seviye_tarifi}
+
+Planın içeriği (hepsi Türkçe, kısa ve somut):
+- "kahraman": ismi ve kısa tanımı (bölüm 1'se yeni bir kahraman, değilse önceki kahraman).
+- "mekan": hikayenin geçtiği yer.
+- "baglanti": kahramanın sevdiği somut bir kişi ya da hayvan (örneğin uyuyan kardeşi, köpeği, telefondaki arkadaşı)
+  ve neden bu bölümde onun için endişelenilecek. Soyut şeyler (hatıra, sır, anı) YASAK, bağ somut ve canlı olsun.
+- "acilis": 2 kısa cümlelik sıradan, gündelik açılış (tehlike ya da garip ses yok).
+- "tirmanis": 3 adımlık liste. Her adım TEK cümle, fiziksel ve duyusal (kahramanın duyduğu ya da gördüğü şey),
+  birbirini mantıklı biçimde izleyen, giderek büyüyen olaylar. İlk adım çok küçük bir işaret, son adım yukarıdaki korku
+  seviyesine uygun net anormal olay olsun. Açıklanmamış garip nesneler, anlamsız ayrıntılar ve mantık dışı şeyler YASAK.
+  (Örnek basamak fikirleri: bir eşyanın düşme sesi, ardından adım sesleri, ardından karanlıkta bir şeyin hareket etmesi.
+  Bunlar sadece örnek, her seferinde farklı ve özgün bir tırmanış kur.)
+- "durum": kahramanın bölümün sonunda tam olarak nerede olduğu ve ne olduğu (somut bir sahne).
+- "secenek_a" ve "secenek_b": kahramanın o durumda yapabileceği iki FİZİKSEL eylem. Her biri 12-20 kelime olsun.
+  Kurallar: (1) İkisi de o anda o mekanda gerçekten yapılabilir olsun. (2) İkisi aynı anda yapılamasın.
+  (3) Her birinin hemen ortaya çıkacak somut bir riski olsun ve "baglanti" ile doğrudan ilgili olsun
+  (örneğin biri bağlantıdaki kişiye gitmek ve tehdide yaklaşmak, diğeri güvenli yere kaçıp onu yalnız bırakmak).
+  (4) Soyut kavramlar (hatıra, anı, sır, miras) ve "evi terk et" gibi genel cümleler YASAK.
+  (5) "Kapıyı kilitle", "bakmaya git" gibi sıradan seçenekler YASAK.
+
+Sadece geçerli JSON döndür:
+{{"kahraman": "...", "mekan": "...", "baglanti": "...", "acilis": "...", "tirmanis": ["...", "...", "..."], "durum": "...", "secenek_a": "...", "secenek_b": "..."}}
+"""
+plan = json_cagir(PLAN_KOMUT, ["kahraman", "mekan", "baglanti", "acilis", "tirmanis", "durum", "secenek_a", "secenek_b"])
+print("PLAN:", json.dumps(plan, ensure_ascii=False), flush=True)
+
+# ---------------- 2) YAZIM ----------------
+YAZIM_KOMUT = f"""
+Aşağıdaki planı kullanarak {tur_tarifi} bölümünü Türkçe yaz.
+
+PLAN:
+{json.dumps(plan, ensure_ascii=False, indent=2)}
+
+Kurallar:
+- Yaklaşık {KELIME} kelime, en fazla 16 cümle. Cümleler kısa olsun, anlatıcı izleyiciye birinci tekil kişiyle anlatsın.
+- Yapı: acilis (2 cümle) -> tirmanis (üç adımı sırayla, her biri 1-2 kısa cümle) -> durum (1-2 cümle) -> seçenekler.
+- Planı AYNEN izle. Planda olmayan yeni nesne, kişi ya da olay ekleme. Kahramanın tepkisi olayın büyüklüğüyle orantılı olsun
+  (küçük bir ses için dehşete düşme, büyük bir olay için sakin kalma gibi tutarsızlıklar yasak).
+- Gereksiz ayrıntı olmasın. Ses ya da iz listeleri, aynı şeyi tekrar kontrol etme ve sıradan şeylerle uğraşma yok.
+- Son cümle tam olarak şu olsun: "A: ... B: ... A mı yoksa B mi? Yoruma yaz." A ve B, plandaki secenek_a ve secenek_b'nin
+  akıcı, kısa ve açık hali olsun (her biri en fazla 20 kelime).
+- İkilemi önce soru olarak sorma. Hikaye, kahramanın çaresiz kaldığı bir cümleyle bitsin, seçenekleri sadece son cümlede ver.
+- Başlık, madde işareti, yıldız, emoji, parantez içi not olmasın. Metin sesli okunacak.
+
+Sadece geçerli JSON döndür:
+{{"hikaye": "...", "ozet": "bu bölümde olanların kahramanın adıyla 2 cümlelik özeti"}}
+"""
+yazim = json_cagir(YAZIM_KOMUT, ["hikaye", "ozet"])
+
+# ---------------- 3) KONTROL ----------------
+KONTROL_KOMUT = f"""
+Aşağıdaki korku hikayesini bir editör gibi kontrol et.
+
+HİKAYE:
+{yazim["hikaye"]}
+
+Şunlara bak:
+1. Mantık hatası, anlamsız ya da açıklanmamış nesne/olay var mı (örneğin sebepsiz bir sıvı, kırmızı bir şey, alakasız bir hatıra)?
+2. Kahramanın tepkisi olayın büyüklüğüyle orantılı mı?
+3. Hikaye gerçekten ürkütücü ve anlaşılır mı, ayrıntılar gereksiz mi?
+4. A ve B seçenekleri somut fiziksel eylemler mi, ikisi de o anda yapılabilir mi, bağlantılı kişiyi/hayvanı ve riski içeriyor mu?
+5. Son cümle tam olarak "A: ... B: ... A mı yoksa B mi? Yoruma yaz." biçiminde mi?
+Sorun varsa hikayeyi düzelterek yeniden yaz (aynı uzunluk, aynı kurallar). Sorun yoksa aynen geri ver.
+
+Sadece geçerli JSON döndür:
+{{"hikaye": "...", "ozet": "2 cümlelik özet", "secenek_a": "A seçeneğinin kısa metni", "secenek_b": "B seçeneğinin kısa metni"}}
+"""
+try:
+    veri = json_cagir(KONTROL_KOMUT, ["hikaye", "ozet", "secenek_a", "secenek_b"])
+except SystemExit:
+    veri = {
+        "hikaye": yazim["hikaye"], "ozet": yazim["ozet"],
+        "secenek_a": plan["secenek_a"], "secenek_b": plan["secenek_b"],
+    }
 
 metin = veri["hikaye"].replace("*", "").replace("#", "").strip()
 print(f"Bolum {bolum_no}, korku seviyesi {seviye}", flush=True)
