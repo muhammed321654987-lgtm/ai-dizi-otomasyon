@@ -16,6 +16,7 @@ STIL_BAS = (
 )
 STIL_SON = (
     "The whole environment, including all furniture and props, is built from simple blocky Roblox parts. "
+    "The location is large and spacious with high ceilings. "
     "No fog. Vertical composition, no text, no letters, no watermark."
 )
 KARAKTER_BAZ = (
@@ -37,8 +38,8 @@ PLANLAR = [
      "Wide establishing shot of the location, no character in the frame", False),
     ("geniş plan, karakter küçük, kadrajın kenarında",
      "Wide shot, full location visible, the small avatar placed off-center, far from the camera", True),
-    ("uzaktan omuz üstü plan, karakter arkadan görünür",
-     "Over-the-shoulder shot from far behind the small avatar, seen from behind, looking at the scene ahead", True),
+    ("karakter bir duvarın ya da kapı pervazının arkasından dikkatle bakıyor, vücudunun yarısı görünür",
+     "Wide shot, the small avatar peeking out from behind a wall or doorframe, only half of its body visible", True),
     ("ÇEVRE PLANI: hikayede geçen önemli bir nesne ya da kapı yakından, karakter YOK",
      "Medium shot of the key object or doorway, no character in the frame", False),
     ("karakterin gözünden (POV), karakter görünmez",
@@ -47,8 +48,8 @@ PLANLAR = [
      "High angle wide shot looking down at the small avatar in the large space", True),
     ("ÇEVRE PLANI: hikayede bahsedilen başka bir oda ya da yer, karakter YOK",
      "Wide shot of another room or place mentioned in the story, no character in the frame", False),
-    ("orta plan, karakter yan ya da arkadan görünür (yüzü kameraya dönük değil)",
-     "Medium shot of the avatar seen from the side, face turned away from the camera", True),
+    ("orta plan, karakter üç çeyrek profilden, yüzü yarı gölgede",
+     "Medium shot of the avatar in three-quarter view, face partly in shadow", True),
     ("karakterin gözünden (POV), karakter görünmez",
      "First-person POV shot through the character's eyes, no character visible", False),
     ("alçak açıdan geniş plan, mekan devasa, karakter küçük ve uzakta",
@@ -66,6 +67,14 @@ YUZLER = {
     "scared": "scared face, wide eyes, small round open mouth",
     "tense": "tense serious face, mouth a flat line",
     "neutral": "calm serious face, mouth a flat line",
+}
+ATMOSFERLER = {
+    "warm calm evening light": "cozy warm lamp light, soft shadows, calm mood",
+    "uneasy dim light": "dim cold light, long shadows, blue-gray color tint, uneasy mood",
+    "dark tense atmosphere": (
+        "almost completely dark, only one faint cold light source, deep black shadows, "
+        "horror game mood"
+    ),
 }
 POZLAR = [
     "walking slowly", "crouching low", "leaning against a wall", "peeking around a corner",
@@ -86,11 +95,10 @@ Sen bir sahne yönetmenisin. Aşağıdaki kısa Türkçe hikayeyi SAHNE_SAYISI a
 bir resim yapay zekasına verilecek şekilde yapılandır. Resim yapay zekası hikayeyi bilmez, sadece senin
 doldurduğun alanları okur. Bu yüzden her alan kısa, net ve somut olsun.
 
-"metin": Hikayeden birebir kopyalanmış ardışık cümleler (ya da çok uzun cümleyse cümle parçaları). Sahnelerin metinleri
-sırayla birleşince hikayenin tamamı çıkmalı, hiçbir kelime atlanmasın veya değişmesin. (Türkçe)
-SAHNE UZUNLUĞU hikayenin hızına uysun: sakin ve yavaş kısımlarda sahne uzun olsun (2-3 cümle, 15-30 kelime);
-hızlı, gergin ve can alıcı anlarda sahne çok kısa olsun (tek kısa cümle ya da cümle parçası, en fazla 8 kelime).
-Bütün sahneler aynı uzunlukta olmasın.
+"metin": Hikayeden birebir kopyalanmış ardışık TAM cümleler. Bir cümleyi ASLA ortadan bölme, her sahne en az bir tam cümle
+içersin. Sahnelerin metinleri sırayla birleşince hikayenin tamamı çıkmalı, hiçbir kelime atlanmasın veya değişmesin. (Türkçe)
+SAHNE UZUNLUĞU hikayenin hızına uysun: sakin ve yavaş kısımlarda sahne uzun olsun (2-3 cümle);
+hızlı, gergin ve can alıcı anlarda sahne tek kısa cümle olsun. Bütün sahneler aynı uzunlukta olmasın.
 
 "karakter" (İNGİLİZCE, her alan çok kısa, bütün sahnelerde AYNI kalacak):
   "sac": saç (örneğin "short black blocky hair"),
@@ -102,8 +110,9 @@ Her sahne için aşağıdaki alanları doldur:
   "tempo": "hizli", "normal" ya da "yavas". Metin hızlı ve gerginse hizli, sakin ve yavaşsa yavas.
   "gerilim": 1 ile 5 arası tam sayı. O sahnedeki anlatıcının duygusu: 1 sakin ve gündelik, 2 hafif tedirgin,
            3 gergin, 4 korkmuş, 5 panik ve zirve. Genelde artan olsun, son iki sahne 4 ya da 5 olsun.
-  "mekan": (İNGİLİZCE) sahnenin geçtiği yer, tek kısa ifade, basit ve blok parçalardan yapılmış gibi
-           (örneğin "a plain living room"). Hikaye mekan değiştirmediği sürece ardışık sahnelerde aynı mekanı yaz.
+  "mekan": (İNGİLİZCE) sahnenin geçtiği yer, tek kısa ifade, GENİŞ ve ferah, basit blok parçalardan yapılmış gibi
+           (örneğin "a large spacious hospital hallway"). Mekanı hikayenin gerçek mekanından al, her sahneyi aynı
+           odada geçirme. Hikaye mekan değiştirmediği sürece ardışık sahnelerde aynı mekanı yaz.
   "esyalar": (İNGİLİZCE) bu mekanda normalde bulunan 4-6 eşya, virgülle (örneğin "a sofa, a coffee table, a TV,
            a bookshelf, a rug, a floor lamp"). Mekan aynıysa aynı eşyaları yaz.
   "atmosfer": (İNGİLİZCE) şu üçünden biri: "warm calm evening light" (sakin, gündelik kısım),
@@ -115,7 +124,9 @@ Her sahne için aşağıdaki alanları doldur:
   "bakis": (İNGİLİZCE) karakter neye bakıyor (örneğin "the kitchen door", "the dark hallway", "the floor").
            ASLA kameraya bakmasın.
   "yuz": "worried", "scared", "tense" veya "neutral" (ASLA gülümsemesin).
-  "nesne": (İNGİLİZCE) karedeki en önemli nesne (örneğin "the half-open kitchen door"), yoksa boş bırak.
+  "nesne": (İNGİLİZCE) karedeki en önemli nesne ya da olay. Hikayedeki anormal olayın yaşandığı sahnelerde bunu somut yaz
+           (örneğin "a dark humanoid silhouette standing at the far end of the hallway", "a door slowly opening by itself").
+           Yoksa boş bırak.
 
 Kamera planları sabittir (planı sen yazma, kod ekleyecek). Alanları plana uygun doldur.
 - ÇEVRE PLANI ve POV sahnelerinde karakter görünmez: "aksiyon", "bakis" ve "yuz" alanlarını boş string yap,
@@ -219,7 +230,7 @@ for n, sahne in enumerate(veri["sahneler"], start=1):
     mekan = temiz(sahne.get("mekan"), "a plain room")
     esyalar = temiz(sahne.get("esyalar"))
     esya_metni = f", furnished with {esyalar}" if esyalar else ""
-    atmosfer = temiz(sahne.get("atmosfer"), "uneasy dim light")
+    atmosfer = ATMOSFERLER.get(temiz(sahne.get("atmosfer"), "uneasy dim light"), ATMOSFERLER["uneasy dim light"])
     nesne = temiz(sahne.get("nesne"))
     nesne_metni = f" Key object in the scene: {nesne}." if nesne else ""
     if gorunur:
