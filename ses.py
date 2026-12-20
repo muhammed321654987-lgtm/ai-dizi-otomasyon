@@ -3,12 +3,14 @@ import base64
 import json
 import os
 import subprocess
+import threading
 import time
 
 import edge_tts
 from google import genai
 from google.genai import types
 
+KULLAN_GEMINI = True  # False yaparsan tum sahneler edge-tts ile okunur (hizli, sorunsuz)
 GEMINI_SES = "Algenib"  # alternatifler: Charon, Enceladus, Fenrir
 TTS_MODELLER = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
 EDGE_SES = "tr-TR-AhmetNeural"  # erkek anlatici (yedek)
@@ -41,8 +43,28 @@ EDGE_AYAR = {  # gerilim -> (rate, pitch)
 }
 
 
+def zaman_asimli(fonksiyon, saniye, *args):
+    """Fonksiyonu ayri bir is parcaciginda calistirir; saniye icinde bitmezse TimeoutError verir."""
+    sonuc = {}
+
+    def is_():
+        try:
+            sonuc["v"] = fonksiyon(*args)
+        except BaseException as e:
+            sonuc["e"] = e
+
+    t = threading.Thread(target=is_, daemon=True)
+    t.start()
+    t.join(saniye)
+    if t.is_alive():
+        raise TimeoutError(f"{saniye} saniyede bitmedi")
+    if "e" in sonuc:
+        raise sonuc["e"]
+    return sonuc.get("v")
+
+
 def calistir(komut):
-    r = subprocess.run(komut, capture_output=True, text=True)
+    r = subprocess.run(komut, capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
         print(r.stderr[-800:], flush=True)
         raise subprocess.CalledProcessError(r.returncode, komut)
@@ -52,7 +74,7 @@ def sure_olc(dosya):
     r = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "default=nw=1:nk=1", dosya],
-        capture_output=True, text=True, check=True)
+        capture_output=True, text=True, check=True, timeout=60)
     return float(r.stdout.strip())
 
 
@@ -60,18 +82,21 @@ def gemini_klip(client, metin, stil, dosya):
     # Her model icin tek deneme, uzun beklemek yok
     for model in TTS_MODELLER:
         try:
-            sonuc = client.interactions.create(
-                model=model,
-                input=[{
-                    "type": "user_input",
-                    "content": [{
-                        "type": "text",
-                        "text": metin,
-                        "annotations": [{"type": "speech_metadata", "style": stil}],
+            sonuc = zaman_asimli(
+                lambda: client.interactions.create(
+                    model=model,
+                    input=[{
+                        "type": "user_input",
+                        "content": [{
+                            "type": "text",
+                            "text": metin,
+                            "annotations": [{"type": "speech_metadata", "style": stil}],
+                        }],
                     }],
-                }],
-                response_format={"type": "audio"},
-                generation_config={"speech_config": [{"voice": GEMINI_SES}]},
+                    response_format={"type": "audio"},
+                    generation_config={"speech_config": [{"voice": GEMINI_SES}]},
+                ),
+                60,
             )
             with open(dosya, "wb") as f:
                 f.write(base64.b64decode(sonuc.output_audio.data))
@@ -85,7 +110,10 @@ def edge_klip(metin, gerilim, tempo, dosya):
     rate, pitch = EDGE_AYAR.get(gerilim, ("+0%", "+0Hz"))
     ek = {"hizli": 8, "yavas": -8}.get(tempo, 0)
     rate = f"{int(rate.replace('%', '')) + ek:+d}%"
-    asyncio.run(edge_tts.Communicate(metin, EDGE_SES, rate=rate, pitch=pitch).save(dosya))
+    zaman_asimli(
+        lambda: asyncio.run(edge_tts.Communicate(metin, EDGE_SES, rate=rate, pitch=pitch).save(dosya)),
+        90,
+    )
     return True
 
 
@@ -121,11 +149,12 @@ for i, s in enumerate(sahneler):
     ham = f"ham_{i}.bin"
     print(f"Sahne {i + 1}/{len(sahneler)} seslendiriliyor (gerilim {gerilim}, tempo {tempo})...", flush=True)
     ok = False
-    if hata_serisi < 2:
+    if KULLAN_GEMINI and hata_serisi < 2:
         ok = gemini_klip(client, s["metin"], stil, ham)
         hata_serisi = 0 if ok else hata_serisi + 1
     if not ok:
-        print("Gemini sesi alinamadi, bu sahne edge-tts ile okunuyor", flush=True)
+        if KULLAN_GEMINI:
+            print("Gemini sesi alinamadi, bu sahne edge-tts ile okunuyor", flush=True)
         edge_klip(s["metin"], gerilim, tempo, ham)
     klip = f"klip_{i}.wav"
     kirp(ham, klip)
@@ -148,3 +177,4 @@ with open("sahneler.json", "w", encoding="utf-8") as f:
 
 toplam = sum(s["sure"] for s in sahneler)
 print(f"ses.mp3 hazir, toplam {toplam:.1f} saniye", flush=True)
+os._exit(0)
